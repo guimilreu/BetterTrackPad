@@ -182,7 +182,7 @@ private struct ZonePanel: View {
                 .accessibilityLabel("\(place): \(zone.items[index].name)")
             }
             if zone.items[index].id.parameter != nil {
-                ActionEditor(action: Binding(get: { zone.items[index] }, set: set)).id("\(index)-\(zone.items[index].id.rawValue)")
+                ActionEditor(action: Binding(get: { zone.items[index] }, set: { set($0) })).id("\(index)-\(zone.items[index].id.rawValue)")
             }
         }
     }

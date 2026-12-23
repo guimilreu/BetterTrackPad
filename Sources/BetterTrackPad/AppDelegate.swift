@@ -124,7 +124,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             window.setContentSize(NSSize(width: 1340, height: 800))
             window.center()
             window.setFrameAutosaveName("builder")
+            window.appearance = NSAppearance(named: .aqua)
             builderWindow = window
+            show(window)
+            // Sem isto a janela abre com o primeiro controle parecendo escolhido.
+            DispatchQueue.main.async { window.makeFirstResponder(nil) }
+            return
         }
         show(builderWindow!)
     }
@@ -141,6 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             window.titlebarAppearsTransparent = true
             window.styleMask.insert(.fullSizeContentView)
             window.isMovableByWindowBackground = true
+            window.appearance = NSAppearance(named: .darkAqua)
             window.center()
             welcomeWindow = window
         }

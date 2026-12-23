@@ -67,8 +67,10 @@ final class PointerTap {
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             // O macOS desliga quem demora a responder. Sem religar, os controles parariam em silêncio.
-            if let clicks { CGEvent.tapEnable(tap: clicks, enable: true) }
-            if let motion { CGEvent.tapEnable(tap: motion, enable: isFrozen) }
+            // Desligar por conta própria também gera este aviso: mexer em quem já está certo criaria um laço sem fim.
+            for (tap, wanted) in [(clicks, true), (motion, isFrozen)] {
+                if let tap, wanted, !CGEvent.tapIsEnabled(tap: tap) { CGEvent.tapEnable(tap: tap, enable: true) }
+            }
             return true
         case .leftMouseDown, .rightMouseDown:
             swallowing = onPress?(ProcessInfo.processInfo.systemUptime) ?? false

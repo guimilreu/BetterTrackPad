@@ -51,11 +51,14 @@ import TrackpadCore
         let target = Target(frame: NSRect(x: 0, y: 0, width: 160, height: 160)), mouse = NSEvent.mouseLocation
         let window = NSPanel(contentRect: NSRect(x: mouse.x - 80, y: mouse.y - 80, width: 160, height: 160), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
         window.level = .statusBar
-        window.backgroundColor = .systemTeal
+        window.backgroundColor = .systemGray
         window.contentView = target
         window.orderFrontRegardless()
         defer { window.orderOut(nil) }
         pump(0.3)
+        let spent = clock()
+        pump(1)
+        #expect(Double(clock() - spent) / Double(CLOCKS_PER_SEC) < 0.05, "parado, o app quase não gasta processador")
         post(.leftMouseDown)
         post(.leftMouseUp)
         try #require(target.clicks == 1, "sem dedo num controle, o clique passa")

@@ -64,7 +64,13 @@ import TrackpadCore
         window.contentView = NSHostingView(rootView: BuilderView(controller: Controller(preferences: preferences, status: .running), builder: builder))
         window.orderFrontRegardless()
         defer { window.orderOut(nil) }
-        try await Task.sleep(for: .milliseconds(400))
+        /// Espera acontecer, em vez de contar com a velocidade da máquina.
+        func wait(_ happened: () -> Bool) async throws {
+            for _ in 0..<200 where !happened() { try await Task.sleep(for: .milliseconds(50)) }
+        }
+        let before = builder.padFrame
+        try await wait { builder.padFrame != before }
+        try await Task.sleep(for: .milliseconds(500))
 
         func mouse(_ type: NSEvent.EventType, _ p: CGPoint) async throws {
             let event = try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: p.x, y: height - p.y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
@@ -80,6 +86,7 @@ import TrackpadCore
                 try image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appending(path: snapshot))
             }
             try await mouse(.leftMouseUp, b)
+            try await wait { builder.drag == nil }
             try await Task.sleep(for: .milliseconds(500))
         }
         func place(_ x: Double, _ y: Double) -> CGPoint {
@@ -89,7 +96,7 @@ import TrackpadCore
         let volume = try #require(builder.existing(.volume)), spot = place(volume.center.x, volume.center.y + 12)
         try await mouse(.leftMouseDown, spot)
         try await mouse(.leftMouseUp, spot)
-        try await Task.sleep(for: .milliseconds(300))
+        try await wait { builder.selected == volume.id }
         #expect(builder.selected == volume.id)
 
         try await drag(from: spot, to: CGPoint(x: spot.x + 100, y: spot.y), snapshot: "arrasto-fora.png")

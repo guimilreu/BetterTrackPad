@@ -7,52 +7,92 @@ enum Links {
     static let releases = URL(string: "https://github.com/guimilreu/BetterTrackPad/releases")!
 }
 
-/// À direita: os ajustes gerais ou os do controle escolhido.
-struct PanelView: View {
+/// O meio do trackpad, que é vazio, vira a tela de ajustes.
+struct Center: View {
     let controller: Controller
     let builder: Builder
     let openWelcome: () -> Void
 
     var body: some View {
-        ScrollView {
-            Group {
-                if let zone = builder.selection { ZonePanel(zone: zone, builder: builder) } else { general }
+        Group {
+            if builder.drag != nil {
+                EmptyView()
+            } else if let zone = builder.selection {
+                ZonePanel(zone: zone, builder: builder).id(zone.id)
+            } else if builder.isShowingSettings {
+                Settings(builder: builder, openWelcome: openWelcome)
+            } else {
+                idle
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .scrollIndicators(.never)
+        .transition(.scale(scale: 0.94).combined(with: .opacity))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
+
+    /// Sem nada escolhido: um problema a resolver, o app da vez ou o convite.
+    private var idle: some View {
+        VStack(spacing: 10) {
+            Text(message.title).font(.wide(28)).multilineTextAlignment(.center)
+            Text(message.text).font(.system(size: 14)).foregroundStyle(.white.opacity(0.66)).multilineTextAlignment(.center).lineSpacing(2)
+            HStack(spacing: 8) {
+                if let (name, action) = message.button { Button(name, action: action).buttonStyle(Pill(tone: .hot)) }
+                if message.isApp {
+                    if !builder.zones.isEmpty { Button("Desligar neste app") { withAnimation(.liquid) { builder.commit([]) } }.buttonStyle(Pill()) }
+                    Button(Config.browserIDs.contains(builder.key) ? "Usar a dos navegadores" : "Usar a de todos os apps") { withAnimation(.liquid) { builder.removeApp() } }.buttonStyle(Pill())
+                }
+            }
+            .padding(.top, 6)
+        }
+        .frame(maxWidth: 400)
+    }
+
+    private var message: (title: String, text: String, button: (String, () -> Void)?, isApp: Bool) {
+        switch controller.status {
+        case .needsPermission: ("Falta uma permissão", "Sem a Acessibilidade ligada, o macOS não deixa os controles funcionarem.", ("Abrir Ajustes do Sistema", { Accessibility.request(); Accessibility.openSettings() }), false)
+        case .paused: ("Pausado", "O trackpad funciona como sempre até você continuar.", ("Continuar", { controller.preferences.isPaused = false }), false)
+        case .noTrackpad: ("Cadê o trackpad?", "Conecte um para usar os controles.", nil, false)
+        case .unreadable: ("Este macOS mudou", "Ele envia os toques em outro formato, e a leitura foi desligada.", ("Procurar atualização", { NSWorkspace.shared.open(Links.releases) }), false)
+        case .running where builder.isOwnApp:
+            (AppInfo.name(builder.key), builder.zones.isEmpty ? "Os controles estão desligados neste app." : "Esta montagem vale só aqui.", nil, true)
+        case .running where builder.zones.isEmpty: ("Tudo livre", "Arraste um controle para cá.", nil, false)
+        case .running: ("Encoste no trackpad", "Os pontos acendem embaixo do seu dedo. Clique num controle para ajustar ou arraste para mudar de lugar.", nil, false)
+        }
+    }
+}
+
+private struct Settings: View {
+    let builder: Builder
+    let openWelcome: () -> Void
 
     private func setting<Value>(_ path: WritableKeyPath<Config, Value>) -> Binding<Value> {
         Binding(get: { builder.preferences.config[keyPath: path] }, set: { builder.set(path, $0) })
     }
 
-    private var general: some View {
+    var body: some View {
         @Bindable var preferences = builder.preferences
-        return VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 3) {
-                Text("Ajustes").font(.wide(19))
-                Text("Clique num controle do trackpad para ajustar só ele.").font(.system(size: 13)).foregroundStyle(Palette.soft)
+        VStack(alignment: .leading, spacing: 11) {
+            Text("Ajustes").font(.wide(28)).padding(.bottom, 4)
+            Choice(title: "Mapa na tela", value: setting(\.map), options: [(.hesitate, "Se demorar"), (.always, "Sempre"), (.never, "Nunca")])
+            Choice(title: "Volume e brilho", value: setting(\.follow), options: [(.keep, "Do valor atual"), (.jump, "Vão até o dedo")])
+            Choice(title: "Vibração", value: setting(\.haptic), options: [(.off, "Nenhuma"), (.light, "Leve"), (.strong, "Forte")])
+            HStack(spacing: 26) {
+                Toggle("Abrir com o Mac", isOn: $preferences.opensAtLogin)
+                Toggle("Pausar", isOn: $preferences.isPaused)
             }
-            Choice(title: "Mapa do trackpad na tela", value: setting(\.map), options: [(.hesitate, "Se demorar"), (.always, "Sempre"), (.never, "Nunca")])
-            Choice(title: "Ao pressionar volume ou brilho", value: setting(\.follow), options: [(.keep, "Parte do valor atual"), (.jump, "Vai até o dedo")])
-            Choice(title: "Vibração", value: setting(\.haptic), options: [(.off, "Desligada"), (.light, "Leve"), (.strong, "Forte")])
-            VStack(alignment: .leading, spacing: 9) {
-                Toggle("Abrir junto com o Mac", isOn: $preferences.opensAtLogin)
-                Toggle("Pausar os controles", isOn: $preferences.isPaused)
-            }
-            .toggleStyle(.checkbox)
+            .toggleStyle(.switch)
+            .controlSize(.small)
+            .tint(Palette.hot)
             .font(.system(size: 13, weight: .medium))
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 20) {
-                    Button("Exportar…", action: export)
-                    Button("Importar…", action: load)
-                }
-                Button("Restaurar padrão") { builder.reset() }.help("Dá para voltar atrás com ⌘Z")
-                Button("Rever as boas-vindas", action: openWelcome)
+            .padding(.vertical, 3)
+            HStack(spacing: 8) {
+                Button("Exportar", action: export)
+                Button("Importar", action: load)
+                Button("Restaurar padrão") { withAnimation(.liquid) { builder.reset() } }.help("Dá para voltar atrás com ⌘Z")
+                Button("Boas-vindas", action: openWelcome)
             }
-            .buttonStyle(TextButton())
+            .buttonStyle(Pill())
         }
+        .fixedSize(horizontal: true, vertical: false)
     }
 
     private func export() {
@@ -83,32 +123,27 @@ private struct ZonePanel: View {
     let builder: Builder
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 9) {
-                    Image(systemName: zone.action.id.symbol).font(.system(size: 17, weight: .medium))
-                    Text(zone.action.name).font(.wide(19)).lineLimit(2)
-                }
-                Text(zone.place).font(.system(size: 13)).foregroundStyle(Palette.soft)
-            }
-            Text(zone.action.id.explanation).font(.system(size: 13)).fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: 10) {
+            Text(zone.action.name).font(.wide(zone.side == .free ? 22 : 30)).multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.6)
+            Text(zone.action.id.explanation)
+                .font(.system(size: 14))
+                .foregroundStyle(.white.opacity(0.66))
+                .multilineTextAlignment(.center)
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: 380)
             if zone.kind == .fan {
-                ForEach(zone.items.indices, id: \.self) { index in
-                    fanItem(index)
-                }
+                VStack(spacing: 7) { ForEach(zone.items.indices, id: \.self) { fanItem($0) } }.frame(width: 350).padding(.vertical, 4)
             } else if zone.action.id.parameter != nil {
                 ActionEditor(action: Binding(get: { zone.action }, set: { action in
                     var changed = zone
                     changed.action = action
                     builder.update(changed)
                 }))
-                .id(zone.id)
+                .frame(maxWidth: 300)
+                .padding(.vertical, 4)
             }
-            VStack(alignment: .leading, spacing: 0) {
-                Button("Tirar do trackpad") { builder.remove(zone.id) }
-                Button("Ver ajustes gerais") { builder.selected = nil }
-            }
-            .buttonStyle(TextButton())
+            Button("Tirar do trackpad") { withAnimation(.liquid) { builder.remove(zone.id) } }.buttonStyle(Pill()).padding(.top, 4)
         }
     }
 
@@ -117,23 +152,37 @@ private struct ZonePanel: View {
     private func fanItem(_ index: Int) -> some View {
         let low = zone.side.isBottom
         let places = ["Para o lado", low ? "Diagonal baixa" : "Diagonal alta", low ? "Diagonal alta" : "Diagonal baixa", low ? "Para cima" : "Para baixo"]
+        let place = zone.items.count == 4 ? places[index] : "Atalho \(index + 1)"
         func set(_ action: Action) {
             var changed = zone
             changed.items[index] = action
             builder.update(changed)
         }
-        return VStack(alignment: .leading, spacing: 6) {
-            let place = zone.items.count == 4 ? places[index] : "Atalho \(index + 1)"
-            HStack(spacing: 8) {
-                Text(place).frame(width: 96, alignment: .leading).accessibilityHidden(true)
-                Picker(place, selection: Binding(get: { zone.items[index].id }, set: { set(Action($0)) })) {
-                    ForEach(Self.commands, id: \.self) { Text($0.name).tag($0) }
+        return VStack(spacing: 6) {
+            HStack(spacing: 10) {
+                Text(place).font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.7)).frame(width: 104, alignment: .leading).accessibilityHidden(true)
+                Menu {
+                    ForEach(Self.commands, id: \.self) { id in Button(id.name, systemImage: id.symbol) { set(Action(id)) } }
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: zone.items[index].id.symbol).frame(width: 20)
+                        Text(zone.items[index].name).lineLimit(1)
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.down").font(.system(size: 10, weight: .bold)).opacity(0.6)
+                    }
+                    .font(.system(size: 13, weight: .semibold))
+                    .padding(.horizontal, 13)
+                    .frame(height: 32)
+                    .background(.white.opacity(0.11), in: .capsule)
+                    .contentShape(.capsule)
                 }
-                .labelsHidden()
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .accessibilityLabel("\(place): \(zone.items[index].name)")
             }
-            .font(.system(size: 13, weight: .medium))
             if zone.items[index].id.parameter != nil {
-                ActionEditor(action: Binding(get: { zone.items[index] }, set: set)).id("\(zone.id)-\(index)-\(zone.items[index].id.rawValue)")
+                ActionEditor(action: Binding(get: { zone.items[index] }, set: set)).id("\(index)-\(zone.items[index].id.rawValue)")
             }
         }
     }
@@ -151,9 +200,14 @@ private struct ActionEditor: View {
             Button(action.needsValue ? "Escolher app…" : "Trocar app…") {
                 if let url = AppInfo.chooseApp() { action = Action(action.id, value: url.path, title: "Abrir \(AppInfo.displayName(url))") }
             }
+            .buttonStyle(Pill(tone: action.needsValue ? .hot : .ghost))
         case .link:
             TextField("Endereço", text: $link, prompt: Text("exemplo.com"))
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.plain)
+                .font(.system(size: 14, weight: .medium))
+                .padding(.horizontal, 15)
+                .frame(height: 36)
+                .background(.white.opacity(0.11), in: .capsule)
                 .onAppear { link = action.value ?? "" }
                 .onChange(of: link) {
                     let text = link.trimmingCharacters(in: .whitespaces), host = URL(string: text.contains(":") ? text : "https://" + text)?.host()
@@ -163,7 +217,7 @@ private struct ActionEditor: View {
             KeyRecorder(name: action.title) { combo, name in action = Action(action.id, value: combo.stored, title: name) }
         case .shortcut:
             if let shortcuts, shortcuts.isEmpty {
-                Text("Você ainda não criou nenhum atalho no app Atalhos.").font(.system(size: 12.5)).foregroundStyle(Palette.soft)
+                Text("Você ainda não criou nenhum atalho no app Atalhos.").font(.system(size: 13)).multilineTextAlignment(.center)
             } else {
                 Picker("Atalho", selection: Binding(get: { action.value ?? "" }, set: { action = Action(action.id, value: $0, title: $0) })) {
                     if action.needsValue { Text(shortcuts == nil ? "Carregando…" : "Escolha um").tag("") }
@@ -183,8 +237,8 @@ private struct KeyRecorder: View {
 
     var body: some View {
         HStack {
-            Button(monitor != nil ? "Aperte as teclas" : name ?? "Gravar teclas") { monitor == nil ? start() : stop() }
-            if monitor != nil { Text("Esc cancela").font(.system(size: 12)).foregroundStyle(Palette.soft) }
+            Button(monitor != nil ? "Aperte as teclas" : name ?? "Gravar teclas") { monitor == nil ? start() : stop() }.buttonStyle(Pill(tone: monitor != nil || name == nil ? .hot : .ghost))
+            if monitor != nil { Text("Esc cancela").font(.system(size: 12)).foregroundStyle(.white.opacity(0.6)) }
         }
         .onDisappear(perform: stop)
     }

@@ -30,7 +30,7 @@ São 27 ações para pôr em qualquer borda, canto ou no meio do trackpad:
 
 Na tela **Montar**, arraste os controles para onde quiser e mude o tamanho deles. Cada app pode ter a sua montagem: nos navegadores, por exemplo, a borda de cima já vem com as abas.
 
-![A tela Montar, com o trackpad no centro, os controles à esquerda e os ajustes à direita](docs/setup.png)
+![A tela Montar: o trackpad no centro com o volume escolhido, os apps em cima e os controles embaixo](docs/setup.png)
 
 ## Instalar
 

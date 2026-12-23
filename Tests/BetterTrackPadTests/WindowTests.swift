@@ -56,17 +56,73 @@ import TrackpadCore
         #expect(try String(contentsOf: file.deletingLastPathComponent().appending(path: "config.ilegivel.json"), encoding: .utf8) == "{ruim")
     }
 
+    @Test func `o mouse escolhe, tira e põe controles`() async throws {
+        _ = NSApplication.shared
+        let height = 780.0
+        let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1240, height: height), styleMask: [.borderless], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: BuilderView(controller: Controller(preferences: preferences, status: .running), builder: builder))
+        window.orderFrontRegardless()
+        defer { window.orderOut(nil) }
+        try await Task.sleep(for: .milliseconds(400))
+
+        func mouse(_ type: NSEvent.EventType, _ p: CGPoint) async throws {
+            let event = try #require(NSEvent.mouseEvent(with: type, location: NSPoint(x: p.x, y: height - p.y), modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber, context: nil, eventNumber: 0, clickCount: 1, pressure: 1))
+            window.sendEvent(event)
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        func drag(from a: CGPoint, to b: CGPoint, snapshot: String) async throws {
+            try await mouse(.leftMouseDown, a)
+            for i in 1...14 { try await mouse(.leftMouseDragged, CGPoint(x: a.x + (b.x - a.x) * Double(i) / 14, y: a.y + (b.y - a.y) * Double(i) / 14)) }
+            if let folder = ProcessInfo.processInfo.environment["SNAPSHOTS"], let view = window.contentView, let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) {
+                try await Task.sleep(for: .milliseconds(600))
+                view.cacheDisplay(in: view.bounds, to: image)
+                try image.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: folder).appending(path: snapshot))
+            }
+            try await mouse(.leftMouseUp, b)
+            try await Task.sleep(for: .milliseconds(500))
+        }
+        func place(_ x: Double, _ y: Double) -> CGPoint {
+            CGPoint(x: builder.padFrame.minX + x / Pad.width * builder.padFrame.width, y: builder.padFrame.minY + y / Pad.height * builder.padFrame.height)
+        }
+
+        let volume = try #require(builder.existing(.volume)), spot = place(volume.center.x, volume.center.y + 12)
+        try await mouse(.leftMouseDown, spot)
+        try await mouse(.leftMouseUp, spot)
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(builder.selected == volume.id)
+
+        try await drag(from: spot, to: CGPoint(x: spot.x + 100, y: spot.y), snapshot: "arrasto-fora.png")
+        #expect(builder.drag == nil && preferences.config.zones(for: Config.everyApp).allSatisfy { $0.id != volume.id }, "fora do trackpad, o controle sai")
+
+        try await drag(from: CGPoint(x: 727, y: 696), to: place(117, 37), snapshot: "arrasto-dentro.png")
+        #expect(builder.existing(.zoom)?.side == .right, "da bandeja para a borda direita")
+    }
+
     /// Imagens para conferir a olho: SNAPSHOTS=pasta swift test --filter WindowTests
     @Test(.enabled(if: ProcessInfo.processInfo.environment["SNAPSHOTS"] != nil)) func `imagens das janelas`() async throws {
         _ = NSApplication.shared
         let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SNAPSHOTS"]!)
         let controller = Controller(preferences: preferences, status: .running)
-        try await save(BuilderView(controller: controller, builder: builder), 1340, 800, to: folder.appending(path: "montar.png"))
+        try await save(BuilderView(controller: controller, builder: builder), 1240, 820, to: folder.appending(path: "montar.png"))
+        // Com um dedo na borda direita.
+        let stage = controller.engine.stage
+        stage.heat.setFingers([1: Heat.Finger(Point(116, 30), radiusX: 8, radiusY: 8, angle: 0)])
+        for _ in 0..<30 { _ = stage.step(0.03) }
+        builder.selected = builder.existing(.volume)?.id
+        try await save(BuilderView(controller: controller, builder: builder), 1240, 820, to: folder.appending(path: "montar-dedo.png"))
+        stage.heat.setFingers([:])
+        for _ in 0..<90 { _ = stage.step(0.03) }
         builder.selected = builder.zones.first { $0.kind == .fan }?.id
-        try await save(BuilderView(controller: controller, builder: builder), 1160, 700, to: folder.appending(path: "montar-leque.png"))
-        try await save(BuilderView(controller: Controller(preferences: preferences, status: .needsPermission), builder: builder), 1340, 800, to: folder.appending(path: "montar-aviso.png"))
-        try await save(WelcomeView(controller: Controller(preferences: preferences, status: .needsPermission)) { _ in }, 830, 400, to: folder.appending(path: "boas-vindas-1.png"))
-        try await save(WelcomeView(controller: controller) { _ in }, 830, 400, to: folder.appending(path: "boas-vindas-2.png"))
+        try await save(BuilderView(controller: controller, builder: builder), 1080, 740, to: folder.appending(path: "montar-leque.png"))
+        builder.selected = builder.existing(.volume)?.id
+        try await save(BuilderView(controller: controller, builder: builder), 1240, 820, to: folder.appending(path: "montar-volume.png"))
+        builder.toggleSettings()
+        try await save(BuilderView(controller: controller, builder: builder), 1240, 820, to: folder.appending(path: "montar-ajustes.png"))
+        builder.dismiss()
+        try await save(BuilderView(controller: Controller(preferences: preferences, status: .needsPermission), builder: builder), 1240, 820, to: folder.appending(path: "montar-aviso.png"))
+        try await save(WelcomeView(controller: Controller(preferences: preferences, status: .needsPermission)) { _ in }, 900, 500, to: folder.appending(path: "boas-vindas-1.png"))
+        try await save(WelcomeView(controller: controller) { _ in }, 900, 500, to: folder.appending(path: "boas-vindas-2.png"))
     }
 
     private func save(_ content: some View, _ width: Double, _ height: Double, to url: URL) async throws {

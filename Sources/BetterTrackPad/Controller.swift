@@ -24,6 +24,7 @@ import TrackpadCore
     @ObservationIgnored private var permissionCheck: Timer?
     @ObservationIgnored private var restCheck: Timer?
     @ObservationIgnored private var lastFrame = 0.0
+    @ObservationIgnored private var isStarted = false
 
     init(preferences: Preferences, status: Status = .paused) {
         (self.preferences, self.status) = (preferences, status)
@@ -58,8 +59,15 @@ import TrackpadCore
         }
     }
 
+    /// Até aqui nada toca no Mac: dá para criar as janelas sem ligar o sensor.
+    func start() {
+        isStarted = true
+        refresh()
+    }
+
     /// Liga ou desliga tudo conforme a permissão, a pausa e os trackpads presentes.
-    func refresh() {
+    private func refresh() {
+        guard isStarted else { return }
         guard Accessibility.isGranted else { stop(.needsPermission); waitForPermission(); return }
         permissionCheck?.invalidate()
         permissionCheck = nil

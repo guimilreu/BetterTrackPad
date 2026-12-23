@@ -44,7 +44,7 @@ import TrackpadCore
         // A mesma montagem em qualquer app que esteja na frente.
         preferences.config.layouts = [Config.everyApp: Config().zones(for: Config.everyApp)]
         let controller = Controller(preferences: preferences)
-        controller.refresh()
+        controller.start()
         defer { controller.shutDown() }
         #expect(controller.status == .running)
 

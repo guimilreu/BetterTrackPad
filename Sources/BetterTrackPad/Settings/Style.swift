@@ -1,78 +1,84 @@
 import SwiftUI
 import TrackpadCore
 
-/// As cores da casca do Mac e da mesa, as mesmas em todas as janelas.
+/// Branco, uma forma escura e cor quente só no que está escolhido.
 enum Palette {
-    static let ink = Ink(0x1B2029).color
-    static let soft = Ink(0x4B5361).color
+    static let ink = Ink(0x15181F).color
+    static let soft = Ink(0x59606D).color
+    static let mist = Ink(0xF1F2F5).color
     static let ice = Ink.ice.color
-    static let hot = Ink(0xFF5A1F).color
-    static let amber = Ink.hot.color
-    static let metal = LinearGradient(colors: [Ink(0xCDD1D8).color, Ink(0xE1E4E9).color], startPoint: .top, endPoint: .bottom)
-    static let desk = LinearGradient(colors: [Ink(0x2F3743).color, Ink(0x171B22).color], startPoint: .top, endPoint: .bottom)
+    static let hot = Ink.hot.color
+    static let onHot = Ink.onHot.color
 }
 
 extension Font {
-    static func wide(_ size: CGFloat, _ weight: Weight = .semibold) -> Font { .system(size: size, weight: weight).width(Font.Width(0.1)) }
+    static func wide(_ size: CGFloat, _ weight: Weight = .bold) -> Font { .system(size: size, weight: weight).width(.expanded) }
 }
 
-struct SolidButton: ButtonStyle {
-    var onDark = false
-    @Environment(\.isEnabled) private var isEnabled
+extension Animation {
+    /// O mesmo balanço dos controles na tela.
+    static let liquid = Animation.spring(duration: 0.42, bounce: 0.3)
+}
 
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 14, weight: .semibold))
-            .padding(.horizontal, 17)
-            .padding(.vertical, 10)
-            .foregroundStyle(onDark ? Palette.ink : Palette.ice)
-            .background(onDark ? Palette.ice : Palette.ink, in: .rect(cornerRadius: 12))
-            .opacity(!isEnabled ? 0.45 : configuration.isPressed ? 0.8 : 1)
-            .contentShape(.rect)
+/// O botão do app: uma pílula cheia.
+struct Pill: ButtonStyle {
+    enum Tone { case hot, dark, mist, ghost }
+    var tone = Tone.ghost
+    @State private var isHovered = false
+
+    private var colors: (Color, Color) {
+        switch tone {
+        case .hot: (Palette.hot, Palette.onHot)
+        case .dark: (Palette.ink, .white)
+        case .mist: (Palette.mist, Palette.ink)
+        case .ghost: (.white.opacity(isHovered ? 0.2 : 0.11), .white)
+        }
     }
-}
 
-struct TextButton: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.system(size: 13, weight: .semibold))
-            .underline(color: .primary.opacity(0.35))
-            .opacity(configuration.isPressed ? 0.6 : 1)
-            .padding(.vertical, 5)
-            .contentShape(.rect)
+            .lineLimit(1)
+            .padding(.horizontal, 15)
+            .frame(height: 34)
+            .foregroundStyle(colors.1)
+            .background(colors.0, in: .capsule)
+            .contentShape(.capsule)
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .animation(.liquid, value: configuration.isPressed)
+            .onHover { isHovered = $0 }
     }
 }
 
-/// Opções lado a lado, com a escolhida preenchida.
+/// Opções lado a lado. A marca escorre de uma para a outra.
 struct Choice<Value: Hashable>: View {
     let title: String
     @Binding var value: Value
     let options: [(Value, String)]
+    @Namespace private var mark
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(Palette.soft)
-            HStack(spacing: 2) {
+        HStack(spacing: 14) {
+            Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.7)).frame(width: 118, alignment: .leading)
+            HStack(spacing: 0) {
                 ForEach(options, id: \.0) { option, name in
                     let on = option == value
-                    Button { value = option } label: {
+                    Button { withAnimation(.liquid) { value = option } } label: {
                         Text(name)
-                            .font(.system(size: 13, weight: .medium))
+                            .font(.system(size: 13, weight: .semibold))
                             .lineLimit(1)
-                            .minimumScaleFactor(0.85)
                             .frame(maxWidth: .infinity)
-                            .padding(.vertical, 6)
-                            .padding(.horizontal, 6)
-                            .foregroundStyle(on ? Palette.ice : Palette.ink)
-                            .background(on ? Palette.ink : .clear, in: .rect(cornerRadius: 9))
-                            .contentShape(.rect)
+                            .frame(height: 30)
+                            .foregroundStyle(on ? Palette.ink : .white)
+                            .background { if on { Capsule().fill(.white).matchedGeometryEffect(id: "mark", in: mark) } }
+                            .contentShape(.capsule)
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(on ? .isSelected : [])
                 }
             }
-            .padding(2)
-            .background(Palette.ink.opacity(0.1), in: .rect(cornerRadius: 11))
+            .padding(3)
+            .background(.white.opacity(0.1), in: .capsule)
         }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(title)

@@ -14,12 +14,12 @@ func draw(_ pixels: Int) -> Data {
     context.saveGState()
     context.setShadow(offset: CGSize(width: 0, height: -12 * k), blur: 28 * k, color: color(0, 0.32))
     context.addPath(shape)
-    context.setFillColor(color(0x171B22))
+    context.setFillColor(color(0x15181F))
     context.fillPath()
     context.restoreGState()
     context.addPath(shape)
     context.clip()
-    let gradient = CGGradient(colorsSpace: nil, colors: [color(0x3B4554), color(0x171B22)] as CFArray, locations: nil)!
+    let gradient = CGGradient(colorsSpace: nil, colors: [color(0x353E4C), color(0x15181F)] as CFArray, locations: nil)!
     context.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
 
     // Em tamanhos pequenos, menos pontos e maiores.

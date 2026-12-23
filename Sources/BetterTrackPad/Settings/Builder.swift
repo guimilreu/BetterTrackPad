@@ -16,7 +16,9 @@ import TrackpadCore
 
     let preferences: Preferences
     var key = Config.everyApp { didSet { if selection == nil { selected = nil } } }
-    var selected: UUID?
+    var selected: UUID? { didSet { if selected != nil { isShowingSettings = false } } }
+    var hovered: UUID?
+    private(set) var isShowingSettings = false
     private(set) var drag: Drag?
     private var draft: [Zone]?
     /// O retângulo do trackpad na janela.
@@ -30,7 +32,14 @@ import TrackpadCore
 
     var zones: [Zone] { draft ?? preferences.config.zones(for: key) }
     var selection: Zone? { zones.first { $0.id == selected } }
-    var isShared: Bool { preferences.config.layouts[key] == nil }
+    /// O controle que incha a borda: o que está sob o cursor ou, sem nenhum, o escolhido.
+    var focused: Zone? { zones.first { $0.id == hovered } ?? selection }
+    var isOwnApp: Bool { key != Config.everyApp && key != Config.browsers }
+    /// Os ajustes estão abertos no meio do trackpad.
+    var isCenterBusy: Bool { selection != nil || isShowingSettings }
+
+    func toggleSettings() { (selected, isShowingSettings) = (nil, !isShowingSettings) }
+    func dismiss() { (selected, isShowingSettings) = (nil, false) }
 
     /// Fora as ações que a pessoa configura, cada controle existe uma vez só na montagem.
     func existing(_ id: Action.ID) -> Zone? { id.parameter == nil ? zones.first { $0.action.id == id } : nil }
@@ -94,7 +103,7 @@ import TrackpadCore
         }
         guard var drag else { return }
         drag.location = location
-        drag.isInside = p.x > -7 && p.x < Pad.width + 7 && p.y > -9 && p.y < Pad.height + 9
+        drag.isInside = p.x > -3 && p.x < Pad.width + 3 && p.y > -3 && p.y < Pad.height + 3
         self.drag = drag
         guard drag.isInside else { draft = drag.base.filter { $0.id != zone.id }; return }
         // Enquanto fica na mesma borda, a faixa acompanha o ponto por onde foi pega.

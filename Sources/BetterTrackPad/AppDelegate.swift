@@ -18,7 +18,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         item.menu = NSMenu()
         item.menu?.delegate = self
         statusItem = item
-        controller.refresh()
+        controller.start()
         if !preferences.hasSeenWelcome || controller.status == .needsPermission { openWelcome() }
     }
 
@@ -121,10 +121,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if builderWindow == nil {
             let window = makeWindow("BetterTrackPad", BuilderView(controller: controller, builder: builder, openWelcome: { [weak self] in self?.openWelcome() }))
             window.styleMask.formUnion([.resizable, .miniaturizable])
-            window.setContentSize(NSSize(width: 1340, height: 800))
+            window.setContentSize(NSSize(width: 1240, height: 820))
             window.center()
             window.setFrameAutosaveName("builder")
-            window.appearance = NSAppearance(named: .aqua)
             builderWindow = window
             show(window)
             // Sem isto a janela abre com o primeiro controle parecendo escolhido.
@@ -142,11 +141,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
                 self?.welcomeWindow?.close()
                 if openBuilder { self?.openBuilder() }
             })
-            window.titleVisibility = .hidden
-            window.titlebarAppearsTransparent = true
-            window.styleMask.insert(.fullSizeContentView)
             window.isMovableByWindowBackground = true
-            window.appearance = NSAppearance(named: .darkAqua)
             window.center()
             welcomeWindow = window
         }
@@ -156,7 +151,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private func makeWindow(_ title: String, _ content: some View) -> NSWindow {
         let window = NSWindow(contentViewController: NSHostingController(rootView: content))
         window.title = title
-        window.styleMask = [.titled, .closable]
+        window.styleMask = [.titled, .closable, .fullSizeContentView]
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        // Fundo branco sempre, também com o Mac no modo escuro.
+        window.appearance = NSAppearance(named: .aqua)
         window.isReleasedWhenClosed = false
         window.delegate = self
         return window

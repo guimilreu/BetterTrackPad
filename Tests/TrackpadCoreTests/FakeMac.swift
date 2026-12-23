@@ -13,17 +13,17 @@ final class FakeMac: GestureHost {
     var chosen: [Int] = []
     var placed: [Region] = []
     var changes = 0
-    var items = 5
+    var items: Int? = 5
     var time = 10.0
     var finger = Point(0, 0)
     /// Desligado, os quadros só passam pelo motor: animar cada um deixaria os testes longos lentos.
     var animates = true
 
     var zones: [Zone] { config.zones(for: key) }
-    func level(of action: Action) -> Double { levels[action.id] ?? 0.5 }
+    func level(of action: Action) -> Double? { levels[action.id] }
     func setLevel(_ value: Double, of action: Action) { levels[action.id] = value; changes += 1 }
     func moveLevel(by step: Double, of action: Action) { moved += step; changes += 1 }
-    func itemCount(of action: Action) -> Int { items }
+    func itemCount(of action: Action) -> Int? { items }
     func choose(_ index: Int, of action: Action) { chosen.append(index); changes += 1 }
     func run(_ action: Action) { ran.append(action.id); changes += 1 }
     func placeWindow(in region: Region) { placed.append(region); changes += 1 }

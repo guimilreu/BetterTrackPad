@@ -4,11 +4,13 @@ import Foundation
 public protocol GestureHost: AnyObject {
     var zones: [Zone] { get }
     var config: Config { get }
-    func level(of action: Action) -> Double
+    /// `nil` quando não há o que ajustar: uma saída de som sem volume, um monitor sem brilho.
+    func level(of action: Action) -> Double?
     func setLevel(_ value: Double, of action: Action)
     /// Para níveis sem valor atual, como zoom e rolagem.
     func moveLevel(by step: Double, of action: Action)
-    func itemCount(of action: Action) -> Int
+    /// `nil` enquanto a lista carrega.
+    func itemCount(of action: Action) -> Int?
     func choose(_ index: Int, of action: Action)
     func run(_ action: Action)
     func placeWindow(in region: Region)
@@ -188,16 +190,19 @@ public final class GestureEngine {
         guard let zone = touch?.zone, let p = touch?.point else { return }
         let presence = stage.open(zone, at: p)
         (touch!.presence, touch!.start, touch!.moved) = (presence, p, 0)
-        (presence.fine, presence.nudged, presence.used, presence.value) = (0, false, false, 0)
+        (presence.fine, presence.nudged, presence.missing, presence.used, presence.value) = (0, false, false, false, 0)
         (presence.pull.target, presence.press.target, presence.label.target) = (0, 0, touch!.mapped ? 0 : 1)
         switch zone.kind {
-        case .level: if !zone.action.id.isRelative { presence.value = host?.level(of: zone.action) ?? 0 }
+        case .level:
+            guard !zone.action.id.isRelative else { break }
+            let value = host?.level(of: zone.action)
+            (presence.value, presence.missing) = (value ?? 0, value == nil)
         case .pick: presence.index = nil; refreshItems()
         case .fan: presence.index = nil
         case .window: (presence.region, presence.placed, presence.rect, otherFinger) = (nil, false, nil, nil)
         case .button: break
         }
-        host?.tick(0.35)
+        tick(0.35)
         touch!.waiting = nil
         if !touch!.mapped, !zone.kind.choosesBySliding, host?.config.map != .never { wait(for: .openMap, Self.mapAfter) }
     }
@@ -205,8 +210,10 @@ public final class GestureEngine {
     /// A lista de abas chega um pouco depois do toque; o destaque se ajusta quando ela chega.
     public func refreshItems() {
         guard let presence = touch?.presence, let zone = touch?.zone, zone.kind == .pick else { return }
-        let count = host?.itemCount(of: zone.action) ?? 0
-        guard count > 0 else { presence.index = nil; return }
+        // `nil` é a lista que ainda está carregando.
+        let items = host?.itemCount(of: zone.action)
+        presence.missing = items == 0
+        guard let count = items, count > 0 else { presence.index = nil; return }
         if let index = presence.index, index < count { return }
         presence.index = min(count - 1, Int(zone.along(touch!.point) * Double(count)))
     }
@@ -297,7 +304,7 @@ public final class GestureEngine {
             host?.setLevel(presence.value, of: zone.action)
         }
         let after = presence.value, end = !zone.action.id.isRelative && (after <= 0 || after >= 1)
-        if end || floor(before * 20) != floor(after * 20) { host?.tick(end ? 1 : 0.3) }
+        if end || floor(before * 20) != floor(after * 20) { tick(end ? 1 : 0.3) }
     }
 
     private func slidePick(_ zone: Zone, _ presence: Presence, _ p: Point) {
@@ -308,7 +315,7 @@ public final class GestureEngine {
         let place = zone.along(p) * Double(count), next = Int(place).clamped(to: 0...(count - 1))
         if next != index, abs(place - Double(index) - 0.5) > 0.58 {
             presence.index = next
-            host?.tick(0.45)
+            tick(0.45)
         }
     }
 
@@ -323,14 +330,14 @@ public final class GestureEngine {
             if presence.index == nil { presence.pick.jump(to: angle) } else { presence.pick.target = angle }
         }
         (presence.index, presence.nudged) = (index, false)
-        host?.tick(index == nil ? 0.2 : 0.45)
+        tick(index == nil ? 0.2 : 0.45)
     }
 
     private func slideWindow(_ zone: Zone, _ presence: Presence, _ p: Point) {
         let region = Region.under(p, other: otherFinger, zone: zone)
         guard region != presence.region else { return }
         (presence.region, presence.nudged, presence.label.target) = (region, false, region == nil ? 1 : 0)
-        host?.tick(0.4)
+        tick(0.4)
         var to = [zone.side.isRight ? 1.0 : 0, zone.side.isBottom ? 1.0 : 0]
         to += to
         if let frame = region?.frame {
@@ -348,6 +355,11 @@ public final class GestureEngine {
         for i in 0..<4 { presence.rect![i].target = to[i] }
     }
 
+    private func tick(_ strength: Double) {
+        if let p = touch?.point { stage.heat.ripples.append(Heat.Ripple(center: p, power: 0.35 + strength * 0.8)) }
+        host?.tick(strength)
+    }
+
     // MARK: Usar
 
     private func use(_ zone: Zone, _ presence: Presence) {
@@ -355,6 +367,7 @@ public final class GestureEngine {
         case .button:
             host?.run(zone.action)
         case .level:
+            if presence.missing { presence.nudged = true; return }
             (touch!.phase, touch!.slid, touch!.start, touch!.moved) = (.held, false, touch!.point, 0)
             if host?.config.follow == .jump, zone.side.isEdge, !zone.action.id.isRelative {
                 change(zone, presence, by: zone.travel(touch!.point) - presence.value)

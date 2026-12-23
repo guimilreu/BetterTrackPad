@@ -59,7 +59,7 @@ public final class TouchTracker {
     }
 
     /// Devolve `true` quando o clique foi de um controle e não deve chegar aos apps.
-    public func press(at time: Double) -> Bool {
+    @discardableResult public func press(at time: Double) -> Bool {
         engine.stage.heat.press(finger, true)
         if finger == nil { return time < ignoresClicksUntil }
         return engine.press()

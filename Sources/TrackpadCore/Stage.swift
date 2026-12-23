@@ -18,6 +18,8 @@ public final class Presence {
     public internal(set) var value = 0.0
     /// De 0 a 1, o quanto o ajuste está fino.
     public internal(set) var fine = 0.0
+    /// Não há o que ajustar ou escolher aqui agora.
+    public internal(set) var missing = false
     public internal(set) var index: Int?
     public internal(set) var region: Region?
     public internal(set) var placed = false
@@ -96,6 +98,8 @@ public final class Stage {
     /// Avança a animação. Devolve `false` quando não há mais nada se mexendo.
     public func step(_ elapsed: Double) -> Bool {
         var busy = heat.step(elapsed)
+        // Depois de uma pausa o calor já esfriou, mas as molas seguem de onde estavam.
+        let elapsed = min(elapsed, 0.05)
         for presence in presences where presence.step(elapsed, calm: calm) { busy = true }
         if map.step(elapsed, calm: calm) { busy = true }
         presences.removeAll { $0.gone && $0.open.value < 0.012 }

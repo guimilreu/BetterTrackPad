@@ -161,15 +161,29 @@ struct GestureTests {
     }
 
     @Test func `abas que chegam depois do toque ganham o destaque`() {
-        mac.items = 0
+        mac.items = nil
         mac.down(92, 4)
         #expect(mac.engine.stage.presences.first?.index == nil)
+        #expect(mac.engine.stage.presences.first?.missing == false)
         mac.press()
         mac.release()
         #expect(mac.chosen.isEmpty)
         mac.items = 5
         mac.engine.refreshItems()
         #expect(mac.engine.stage.presences.first?.index == 4)
+    }
+
+    @Test func `sem o que ajustar ou escolher, o controle avisa e nada muda`() {
+        mac.levels = [:]
+        mac.down(117, 40)
+        #expect(mac.press())
+        mac.slide(117, 20)
+        mac.up()
+        mac.items = 0
+        mac.down(40, 4)
+        #expect(mac.engine.stage.presences.last?.missing == true)
+        #expect(mac.press())
+        #expect(mac.changes == 0)
     }
 
     @Test func `leque: só pressionar sobre um atalho roda`() {

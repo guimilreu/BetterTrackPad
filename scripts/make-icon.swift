@@ -14,25 +14,25 @@ func draw(_ pixels: Int) -> Data {
     context.saveGState()
     context.setShadow(offset: CGSize(width: 0, height: -12 * k), blur: 28 * k, color: color(0, 0.32))
     context.addPath(shape)
-    context.setFillColor(color(0x062A2F))
+    context.setFillColor(color(0x171B22))
     context.fillPath()
     context.restoreGState()
     context.addPath(shape)
     context.clip()
-    let gradient = CGGradient(colorsSpace: nil, colors: [color(0x155C63), color(0x062A2F)] as CFArray, locations: nil)!
+    let gradient = CGGradient(colorsSpace: nil, colors: [color(0x3B4554), color(0x171B22)] as CFArray, locations: nil)!
     context.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 924), end: CGPoint(x: 512, y: 100), options: [])
 
     // Em tamanhos pequenos, menos pontos e maiores.
     let count = pixels <= 32 ? 4 : pixels <= 64 ? 5 : 8
     let inset: CGFloat = count > 5 ? 150 : 120, step = (1024 - inset * 2) / CGFloat(count), finger = CGPoint(x: 1024 - inset - step * (count > 5 ? 1.5 : 0.5), y: 512 + (count > 5 ? step * 0.5 : count == 4 ? step * 0.5 : 0))
-    let ramp: [(CGFloat, UInt32)] = [(0, 0xE8F4F2), (0.14, 0xBE2864), (0.4, 0xF03E30), (0.66, 0xFF841C), (0.86, 0xFFD054), (1, 0xFFF6D2)]
+    let ramp: [(CGFloat, UInt32)] = [(0, 0xEDF0F5), (0.14, 0xBE2864), (0.4, 0xF03E30), (0.66, 0xFF841C), (0.86, 0xFFD054), (1, 0xFFF6D2)]
     for row in 0..<count {
         for column in 0..<count {
             let x = inset + (CGFloat(column) + 0.5) * step, y = inset + (CGFloat(row) + 0.5) * step
             let reach: CGFloat = 235, distance = hypot(x - finger.x, y - finger.y), heat = exp(-distance * distance / (2 * reach * reach * 0.42))
             let hot = heat > 0.14, stop = ramp.last { $0.0 <= heat } ?? ramp[0]
             let radius = step * (0.1 + heat * 0.34)
-            context.setFillColor(color(hot ? stop.1 : 0xE8F4F2, hot ? 1 : 0.42))
+            context.setFillColor(color(hot ? stop.1 : 0xEDF0F5, hot ? 1 : 0.42))
             context.fillEllipse(in: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
         }
     }

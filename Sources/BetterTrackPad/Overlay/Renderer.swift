@@ -31,7 +31,7 @@ final class Renderer {
         for (int i = 0; i < int(f.count); i++) shape = smoothMin(shape, roundedBox(p - blobs[i].box.xy, blobs[i].box.zw, blobs[i].shape.x), blobs[i].shape.y);
         float d = smoothMin(frame, shape, f.melt), near = smoothstep(70.0, 0.0, shape);
         float a = 1 - smoothstep(-0.7 / f.scale, 0.7 / f.scale, d);
-        float3 rim = float3(0.20, 0.30, 0.31) * smoothstep(-2.6, -0.2, d) * near;
+        float3 rim = float3(0.25, 0.28, 0.34) * smoothstep(-2.6, -0.2, d) * near;
         float shadow = 0.30 * exp(-max(d, 0.0) / 11.0) * near;
         // Longe das formas, a moldura some: a tela de verdade já tem a dela.
         a *= smoothstep(0.0, 0.02, near);

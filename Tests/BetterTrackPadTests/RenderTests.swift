@@ -40,7 +40,7 @@ final class StageMac: GestureHost, Scenery {
     func items(of action: Action) -> [PickItem] {
         guard action.id == .apps else { return tabs.map { PickItem(title: $0) } }
         return ["Safari", "Mail", "Calendar", "Notes", "Music", "Photos"].map { name in
-            let path = name == "Safari" ? "/Applications/Safari.app" : "/System/Applications/\(name).app"
+            let path = (name == "Safari" ? URL(fileURLWithPath: "/Applications/Safari.app").resolvingSymlinksInPath().path : "/System/Applications/\(name).app")
             return PickItem(title: FileManager.default.displayName(atPath: path), icon: (name, NSWorkspace.shared.icon(forFile: path)))
         }
     }
@@ -129,7 +129,7 @@ final class StageMac: GestureHost, Scenery {
         guard let folder = ProcessInfo.processInfo.environment["SNAPSHOTS"] else { return }
         let scale = 2.0, image = mac.image(scale: scale), whole = CGRect(x: 0, y: 0, width: image.width, height: image.height)
         let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
-        let colors = [CGColor(red: 0.36, green: 0.62, blue: 0.66, alpha: 1), CGColor(red: 0.80, green: 0.91, blue: 0.92, alpha: 1)]
+        let colors = [CGColor(red: 0.45, green: 0.50, blue: 0.59, alpha: 1), CGColor(red: 0.82, green: 0.85, blue: 0.90, alpha: 1)]
         context.drawLinearGradient(CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: nil)!, start: CGPoint(x: 0, y: whole.height), end: .zero, options: [])
         context.draw(image, in: whole)
         let png = try #require(NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:]))

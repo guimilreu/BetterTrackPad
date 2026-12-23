@@ -29,8 +29,8 @@ struct PadSurface: View {
         }
         .background {
             RoundedRectangle(cornerRadius: 26)
-                .fill(LinearGradient(colors: [Ink(0xC3CECF).color, Ink(0xD6DFDF).color], startPoint: .top, endPoint: .bottom))
-                .strokeBorder(Ink(0x8E9B9C).color, lineWidth: 1.5)
+                .fill(LinearGradient(colors: [Ink(0xC4C9D1).color, Ink(0xD8DCE2).color], startPoint: .top, endPoint: .bottom))
+                .strokeBorder(Ink(0x8F96A1).color, lineWidth: 1.5)
                 .shadow(color: .white.opacity(0.8), radius: 0, y: 1.5)
         }
         .accessibilityHidden(true)

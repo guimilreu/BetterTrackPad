@@ -3,13 +3,13 @@ import TrackpadCore
 
 /// As cores da casca do Mac e da mesa, as mesmas em todas as janelas.
 enum Palette {
-    static let ink = Ink(0x10262A).color
-    static let soft = Ink(0x3D5458).color
+    static let ink = Ink(0x1B2029).color
+    static let soft = Ink(0x4B5361).color
     static let ice = Ink.ice.color
     static let hot = Ink(0xFF5A1F).color
     static let amber = Ink.hot.color
-    static let metal = LinearGradient(colors: [Ink(0xCCD6D6).color, Ink(0xDFE6E6).color], startPoint: .top, endPoint: .bottom)
-    static let desk = LinearGradient(colors: [Ink(0x0F4D53).color, Ink(0x062A2F).color], startPoint: .top, endPoint: .bottom)
+    static let metal = LinearGradient(colors: [Ink(0xCDD1D8).color, Ink(0xE1E4E9).color], startPoint: .top, endPoint: .bottom)
+    static let desk = LinearGradient(colors: [Ink(0x2F3743).color, Ink(0x171B22).color], startPoint: .top, endPoint: .bottom)
 }
 
 extension Font {

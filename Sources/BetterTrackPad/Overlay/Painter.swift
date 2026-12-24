@@ -135,7 +135,7 @@ struct Painter {
 
     private mutating func button(_ me: Presence) {
         let zone = me.zone, side = zone.side, open = max(0, me.open.value), press = max(0, me.press.value), label = max(0, me.label.value)
-        let text = me.missing ? scenery.absence(of: zone.action) : me.nudged ? "Deslize até o lugar" : zone.action.name
+        let text = me.missing ? scenery.absence(of: zone.action) : me.nudged ? say("Slide to a spot", "Deslize até o lugar", "Desliza hasta un lugar") : zone.action.name
         let long = (canvas.widthOf(text, 16 * U) + 24 * U) * label, show = ((open - 0.5) * 2).clamped()
         var x, y, toward: Double
         if side.isCorner {
@@ -185,7 +185,7 @@ struct Painter {
         }
         if me.index != nil || me.nudged {
             let angle = me.index == nil ? .pi / 4 : me.pick.value, reach = 216 * U * open, x = cx + sx * cos(angle) * reach, y = cy + sy * sin(angle) * reach
-            let text = me.index.map { items[$0].name } ?? "Deslize até um atalho", long = canvas.widthOf(text, 17 * U) + 44 * U
+            let text = me.index.map { items[$0].name } ?? say("Slide to a shortcut", "Deslize até um atalho", "Desliza hasta un atajo"), long = canvas.widthOf(text, 17 * U) + 44 * U
             canvas.blob(from: sx > 0 ? x - 26 * U : x - long, y - 25 * U, to: sx > 0 ? x + long : x + 26 * U, y + 25 * U, radius: 25 * U, melt: 30)
             canvas.text(text, x + sx * 8 * U, y, 17 * U, alpha: show, align: sx > 0 ? .left : .right)
         }
@@ -256,7 +256,7 @@ struct Painter {
         let k = min(1, (x1 - x0 - 40) / canvas.widthOf(name, 24 * U)) * U
         keycap("macwindow", cx, cy - 40 * k, radius: 21 * k, size: 24 * k, press: me.press.value, show: open)
         canvas.text(name, cx, cy + 4 * k, 24 * k, alpha: open)
-        canvas.text("Pressione para encaixar", cx, cy + 32 * k, 14 * k, alpha: open * 0.75, weight: .medium, wide: false)
+        canvas.text(say("Press to snap", "Pressione para encaixar", "Presiona para encajar"), cx, cy + 32 * k, 14 * k, alpha: open * 0.75, weight: .medium, wide: false)
     }
 
     // MARK: Mapa
@@ -304,7 +304,7 @@ struct Painter {
             canvas.symbol(scenery.symbol(for: name.zone.action), X(c.x), Y(c.y), (on ? 23 : 19) * U, .ice, alpha: show * free * (on ? 1 : 0.7))
             canvas.text(name.zone.action.name, X(name.x), Y(name.y), 12.5 * U, alpha: show * (on ? 1 : 0.62), weight: on ? .bold : .medium, align: name.align, wide: false)
         }
-        canvas.text(focus?.action.name ?? "Escorregue até um controle", left, top - 26 * U, 18 * U, alpha: show, align: .left)
+        canvas.text(focus?.action.name ?? say("Slide to a control", "Escorregue até um controle", "Desliza hasta un control"), left, top - 26 * U, 18 * U, alpha: show, align: .left)
         if let hint { canvas.text(hint, left + wide, top - 26 * U, 13.5 * U, alpha: show * 0.72, weight: .medium, align: .right, wide: false) }
     }
 }

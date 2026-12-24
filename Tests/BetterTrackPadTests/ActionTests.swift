@@ -20,6 +20,15 @@ struct ActionTests {
         #expect(abs(right.minX - left.maxX - Windows.gap) <= 1)
     }
 
+    @Test func `o verbo de abrir segue o idioma, também no que a versão 1.0 guardou`() throws {
+        defer { Speech.shared.language = .english }
+        let old = try JSONDecoder().decode(Action.self, from: Data(#"{"id":"openApp","value":"/Applications/Safari.app","title":"Abrir Safari"}"#.utf8))
+        #expect(old.name == "Open Safari")
+        Speech.shared.language = .portuguese
+        #expect(old.name == "Abrir Safari")
+        #expect(try JSONDecoder().decode(Action.self, from: JSONEncoder().encode(old)) == old)
+    }
+
     @Test func `toda ação tem um símbolo que existe no macOS`() {
         for id in Action.ID.allCases { #expect(NSImage(systemSymbolName: id.symbol, accessibilityDescription: nil) != nil, "\(id)") }
     }

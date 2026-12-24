@@ -59,7 +59,7 @@ struct Choice<Value: Hashable>: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.7)).frame(width: 118, alignment: .leading)
+            Text(title).font(.system(size: 13, weight: .medium)).foregroundStyle(.white.opacity(0.7)).frame(width: 128, alignment: .leading)
             HStack(spacing: 0) {
                 ForEach(options, id: \.0) { option, name in
                     let on = option == value

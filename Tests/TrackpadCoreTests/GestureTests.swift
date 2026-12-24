@@ -212,7 +212,7 @@ struct GestureTests {
         mac.slide(82, 60)
         for _ in 0..<4 { mac.time += 0.008; mac.frame([mac.finger, Point(30, 12)]) }
         mac.click()
-        #expect(mac.placed.first?.name == "Entre os seus dedos")
+        #expect(mac.placed.first?.name == say("Between your fingers", "Entre os seus dedos", "Entre tus dedos"))
     }
 
     // MARK: Mapa

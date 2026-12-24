@@ -4,6 +4,14 @@ import Testing
 import TrackpadCore
 @testable import BetterTrackPad
 
+/// Onde salvar as imagens de um idioma, quando a variável SNAPSHOTS diz a pasta.
+func snapshots(in language: Language) -> URL? {
+    guard let folder = ProcessInfo.processInfo.environment["SNAPSHOTS"] else { return nil }
+    let url = URL(fileURLWithPath: folder).appending(path: language.rawValue)
+    try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    return url
+}
+
 /// Um Mac de mentira com um dedo de mentira, para desenhar qualquer momento de um gesto fora da tela.
 final class StageMac: GestureHost, Scenery {
     let engine = GestureEngine()
@@ -12,7 +20,7 @@ final class StageMac: GestureHost, Scenery {
     var config = Config()
     var key = Config.browsers
     var levels: [Action.ID: Double] = [.volume: 0.5, .brightness: 0.8, .microphone: 0.6]
-    var tabs = ["Perito Moreno", "Ushuaia em 7 dias", "Como o trackpad do Mac sente os seus dedos", "Voos para El Calafate", "O que levar"]
+    var tabs = ["Perito Moreno", "Ushuaia in 7 days", "How the Mac trackpad feels your fingers", "Flights to El Calafate", "What to pack"]
     var time = 10.0
     var finger = Point(0, 0)
     let size = CGSize(width: 1470, height: 956)
@@ -34,9 +42,9 @@ final class StageMac: GestureHost, Scenery {
     func tick(_ strength: Double) {}
     func symbol(for action: Action) -> String { action.id.symbol }
     func text(for action: Action, value: Double, fine: Double) -> String {
-        action.id.isRelative ? "+3" : (value * 100).formatted(.number.precision(.fractionLength(fine > 0.12 ? 1 : 0)).locale(Locale(identifier: "pt_BR"))) + "%"
+        action.id.isRelative ? "+3" : value.formatted(.percent.precision(.fractionLength(fine > 0.12 ? 1 : 0)).locale(Speech.shared.language.locale))
     }
-    func absence(of action: Action) -> String { "Nenhuma aba nesta janela" }
+    func absence(of action: Action) -> String { say("No tabs in this window", "Nenhuma aba nesta janela", "No hay pestañas en esta ventana") }
     func items(of action: Action) -> [PickItem] {
         guard action.id == .apps else { return tabs.map { PickItem(title: $0) } }
         return ["Safari", "Mail", "Calendar", "Notes", "Music", "Photos"].map { name in
@@ -118,7 +126,11 @@ final class StageMac: GestureHost, Scenery {
     ]
 
     @Test func `cada controle cobre o seu lugar da tela`() throws {
-        for moment in Self.moments { try check(moment) }
+        defer { Speech.shared.language = .english }
+        for language in Language.allCases {
+            Speech.shared.language = language
+            for moment in Self.moments { try check(moment) }
+        }
     }
 
     private func check(_ moment: (name: String, prepare: (StageMac) -> Void, area: CGRect)) throws {
@@ -126,14 +138,14 @@ final class StageMac: GestureHost, Scenery {
         moment.prepare(mac)
         #expect(mac.coverage(moment.area) > 0.8, "\(moment.name)")
         // Imagens para conferir a olho: SNAPSHOTS=pasta swift test --filter RenderTests
-        guard let folder = ProcessInfo.processInfo.environment["SNAPSHOTS"] else { return }
+        guard let folder = snapshots(in: Speech.shared.language) else { return }
         let scale = 2.0, image = mac.image(scale: scale), whole = CGRect(x: 0, y: 0, width: image.width, height: image.height)
         let context = CGContext(data: nil, width: image.width, height: image.height, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
         let colors = [CGColor(red: 0.45, green: 0.50, blue: 0.59, alpha: 1), CGColor(red: 0.82, green: 0.85, blue: 0.90, alpha: 1)]
         context.drawLinearGradient(CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: nil)!, start: CGPoint(x: 0, y: whole.height), end: .zero, options: [])
         context.draw(image, in: whole)
         let png = try #require(NSBitmapImageRep(cgImage: context.makeImage()!).representation(using: .png, properties: [:]))
-        try png.write(to: URL(fileURLWithPath: folder).appending(path: "\(moment.name).png"))
+        try png.write(to: folder.appending(path: "\(moment.name).png"))
     }
 
     @Test func `nada aparece sem um dedo parado num controle`() {

@@ -115,7 +115,7 @@ final class Mac: GestureHost, Scenery {
         if action.id == .apps {
             return openApps.map { PickItem(title: $0.localizedName ?? "App", icon: ("\($0.bundleIdentifier ?? "\($0.processIdentifier)")", $0.icon ?? NSImage())) }
         }
-        return (tabs ?? []).map { PickItem(title: $0.title) }
+        return (tabs ?? []).map { PickItem(title: $0.title.isEmpty ? say("Untitled", "Sem título", "Sin título") : $0.title) }
     }
 
     func choose(_ index: Int, of action: Action) {
@@ -181,7 +181,7 @@ final class Mac: GestureHost, Scenery {
         case .zoom: return signed(value * Self.zoomSteps)
         case .timeline: return Player.text(value, app: app, signed: signed)
         case .scroll: return abs(value) < 0.01 ? "0" : value > 0 ? "↑" : "↓"
-        default: return (value * 100).formatted(.number.precision(.fractionLength(fine > 0.12 ? 1 : 0)).locale(Locale(identifier: "pt_BR"))) + "%"
+        default: return value.formatted(.percent.precision(.fractionLength(fine > 0.12 ? 1 : 0)).locale(Speech.shared.language.locale))
         }
     }
 
@@ -189,12 +189,12 @@ final class Mac: GestureHost, Scenery {
 
     func absence(of action: Action) -> String {
         switch action.id {
-        case .tabs: "Nenhuma aba nesta janela"
-        case .apps: "Nenhum app aberto"
-        case .volume: "Esta saída de som não tem volume"
-        case .microphone: "Nenhum microfone com volume"
-        case .brightness: "Esta tela não tem ajuste de brilho"
-        default: "Este teclado não tem luz"
+        case .tabs: say("No tabs in this window", "Nenhuma aba nesta janela", "No hay pestañas en esta ventana")
+        case .apps: say("No open apps", "Nenhum app aberto", "No hay apps abiertas")
+        case .volume: say("This sound output has no volume control", "Esta saída de som não tem volume", "Esta salida de sonido no tiene control de volumen")
+        case .microphone: say("No microphone with volume control", "Nenhum microfone com volume", "Ningún micrófono con control de volumen")
+        case .brightness: say("This display has no brightness control", "Esta tela não tem ajuste de brilho", "Esta pantalla no tiene ajuste de brillo")
+        default: say("This keyboard has no light", "Este teclado não tem luz", "Este teclado no tiene luz")
         }
     }
 }

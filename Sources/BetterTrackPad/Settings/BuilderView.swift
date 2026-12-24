@@ -52,8 +52,8 @@ private struct Header: View {
                 Spacer()
                 Button { withAnimation(.liquid) { builder.toggleSettings() } } label: { Image(systemName: "slider.horizontal.3").font(.system(size: 15, weight: .semibold)) }
                     .buttonStyle(Pill(tone: builder.isShowingSettings ? .dark : .mist))
-                    .help("Ajustes")
-                    .accessibilityLabel("Ajustes")
+                    .help(say("Settings", "Ajustes", "Ajustes"))
+                    .accessibilityLabel(say("Settings", "Ajustes", "Ajustes"))
             }
         }
         .padding(.horizontal, 24)
@@ -90,11 +90,11 @@ private struct Header: View {
                 ForEach(keys.dropFirst(9), id: \.self) { key in Button(AppInfo.name(key)) { builder.key = key } }
                 Divider()
             }
-            Section("Montagem só para um app") {
+            Section(say("Layout for a single app", "Montagem só para um app", "Diseño para una sola app")) {
                 ForEach(AppInfo.running().filter { builder.preferences.config.layouts[$0.id] == nil }, id: \.id) { app in
                     Button(app.name) { withAnimation(.liquid) { builder.addApp(app.id) } }
                 }
-                Button("Outro app…") {
+                Button(say("Other app…", "Outro app…", "Otra app…")) {
                     if let url = AppInfo.chooseApp(), let id = Bundle(url: url)?.bundleIdentifier { builder.addApp(id) }
                 }
             }
@@ -105,8 +105,8 @@ private struct Header: View {
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
-        .help("Criar uma montagem só para um app")
-        .accessibilityLabel("Criar uma montagem só para um app")
+        .help(say("Create a layout for a single app", "Criar uma montagem só para um app", "Crear un diseño para una sola app"))
+        .accessibilityLabel(say("Create a layout for a single app", "Criar uma montagem só para um app", "Crear un diseño para una sola app"))
     }
 }
 
@@ -277,7 +277,7 @@ private struct ZoneView: View {
         .accessibilityLabel("\(zone.action.name), \(zone.place)")
         .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { builder.selected = zone.id }
-        .accessibilityAction(named: "Tirar do trackpad") { builder.remove(zone.id) }
+        .accessibilityAction(named: say("Remove from trackpad", "Tirar do trackpad", "Quitar del trackpad")) { builder.remove(zone.id) }
     }
 
     /// O ícone. Escolhido, ele vai para o inchaço da borda e acende, como o botão pressionado na tela.
@@ -350,7 +350,7 @@ private struct HeldLabel: View {
                     .foregroundStyle(Palette.onHot)
                     .frame(width: 48, height: 48)
                     .background(Palette.hot, in: .circle)
-                Text(drag.isNew ? drag.zone.action.name : "Solte para tirar")
+                Text(drag.isNew ? drag.zone.action.name : say("Let go to remove", "Solte para tirar", "Suelta para quitar"))
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(Palette.ink)
                     .padding(.horizontal, 10)
@@ -371,12 +371,14 @@ private struct Tray: View {
     let builder: Builder
     @State private var group = 0
 
-    private static let groups: [(String, [Action.ID])] = [
-        ("Deslizar", [.volume, .brightness, .timeline, .scroll, .zoom, .keyboardLight, .microphone]),
-        ("Escolher", [.apps, .tabs, .fan, .window]),
-        ("Fazer", [.playPause, .nextTrack, .previousTrack, .mute, .muteMicrophone, .screenshot, .screenshotArea, .missionControl, .showDesktop, .darkMode, .focus, .lockScreen]),
-        ("Do seu jeito", [.openApp, .keystroke, .shortcut, .openLink])
-    ]
+    private static var groups: [(String, [Action.ID])] {
+        [
+            (say("Slide", "Deslizar", "Deslizar"), [.volume, .brightness, .timeline, .scroll, .zoom, .keyboardLight, .microphone]),
+            (say("Pick", "Escolher", "Elegir"), [.apps, .tabs, .fan, .window]),
+            (say("Do", "Fazer", "Hacer"), [.playPause, .nextTrack, .previousTrack, .mute, .muteMicrophone, .screenshot, .screenshotArea, .missionControl, .showDesktop, .darkMode, .focus, .lockScreen]),
+            (say("Your own", "Do seu jeito", "A tu manera"), [.openApp, .keystroke, .shortcut, .openLink])
+        ]
+    }
 
     var body: some View {
         VStack(spacing: 16) {
@@ -424,7 +426,7 @@ private struct TrayItem: View {
         Button { withAnimation(.liquid) { builder.add(id) } } label: {
             HStack(spacing: 8) {
                 Image(systemName: id.symbol).font(.system(size: 14, weight: .semibold)).foregroundStyle(used != nil ? Palette.hot : Palette.ink)
-                Text(id == .shortcut ? "Atalhos" : id.name).font(.system(size: 14, weight: .semibold)).fixedSize()
+                Text(id == .shortcut ? say("Shortcuts", "Atalhos", "Atajos") : id.name).font(.system(size: 14, weight: .semibold)).fixedSize()
             }
             .padding(.horizontal, 16)
             .frame(height: 42)
@@ -447,8 +449,8 @@ private struct TrayItem: View {
                     fresh = nil
                 }
         )
-        .help(used == nil ? id.explanation : "Já está no trackpad")
-        .accessibilityHint(used == nil ? "Põe no trackpad" : "Já está no trackpad")
+        .help(used == nil ? id.explanation : say("Already on the trackpad", "Já está no trackpad", "Ya está en el trackpad"))
+        .accessibilityHint(used == nil ? say("Adds it to the trackpad", "Põe no trackpad", "Lo pone en el trackpad") : say("Already on the trackpad", "Já está no trackpad", "Ya está en el trackpad"))
     }
 }
 
@@ -456,8 +458,8 @@ enum AppInfo {
     private static var icons: [String: NSImage] = [:]
 
     static func name(_ key: String) -> String {
-        if key == Config.everyApp { return "Todos os apps" }
-        if key == Config.browsers { return "Navegadores" }
+        if key == Config.everyApp { return say("All apps", "Todos os apps", "Todas las apps") }
+        if key == Config.browsers { return say("Browsers", "Navegadores", "Navegadores") }
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: key) else { return key.split(separator: ".").last.map(String.init) ?? key }
         return displayName(url)
     }
@@ -481,7 +483,7 @@ enum AppInfo {
         let panel = NSOpenPanel()
         panel.directoryURL = URL(fileURLWithPath: "/Applications")
         panel.allowedContentTypes = [.applicationBundle]
-        panel.prompt = "Escolher"
+        panel.prompt = say("Choose", "Escolher", "Elegir")
         return panel.runModal() == .OK ? panel.url : nil
     }
 }

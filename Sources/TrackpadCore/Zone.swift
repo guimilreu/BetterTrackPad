@@ -77,7 +77,7 @@ public nonisolated struct Zone: Identifiable, Hashable, Sendable {
         }
     }
 
-    public var place: String {
+    @MainActor public var place: String {
         switch side {
         case .free: "\(side.name), \(Int(width.rounded())) mm"
         case _ where side.isEdge: "\(side.name), \(Int(span.length.rounded())) mm"

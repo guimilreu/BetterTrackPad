@@ -53,7 +53,25 @@ import TrackpadCore
         #expect(Preferences(file: file, store: store).config == preferences.config)
         try Data("{ruim".utf8).write(to: file)
         #expect(Preferences(file: file, store: store).config.zones(for: Config.everyApp).map(\.action) == original.zones(for: Config.everyApp).map(\.action))
-        #expect(try String(contentsOf: file.deletingLastPathComponent().appending(path: "config.ilegivel.json"), encoding: .utf8) == "{ruim")
+        #expect(try String(contentsOf: file.deletingLastPathComponent().appending(path: "config.unreadable.json"), encoding: .utf8) == "{ruim")
+    }
+
+    @Test func `o app nasce em inglês e guarda o idioma fora da montagem`() {
+        let name = "BetterTrackPadLanguageTests", store = UserDefaults(suiteName: name)!
+        store.removePersistentDomain(forName: name)
+        defer {
+            store.removePersistentDomain(forName: name)
+            Speech.shared.language = .english
+        }
+        let preferences = Preferences(file: file, store: store), builder = Builder(preferences: preferences)
+        #expect(preferences.language == .english && Action(.brightness).name == "Brightness")
+        preferences.language = .spanish
+        #expect(Action(.brightness).name == "Brillo")
+        builder.reset()
+        builder.replace(with: Config())
+        #expect(preferences.language == .spanish)
+        Speech.shared.language = .english
+        #expect(Preferences(file: file, store: store).language == .spanish)
     }
 
     @Test func `o mouse escolhe, tira e põe controles`() async throws {
@@ -109,7 +127,14 @@ import TrackpadCore
     /// Imagens para conferir a olho: SNAPSHOTS=pasta swift test --filter WindowTests
     @Test(.enabled(if: ProcessInfo.processInfo.environment["SNAPSHOTS"] != nil)) func `imagens das janelas`() async throws {
         _ = NSApplication.shared
-        let folder = URL(fileURLWithPath: ProcessInfo.processInfo.environment["SNAPSHOTS"]!)
+        defer { Speech.shared.language = .english }
+        for language in Language.allCases {
+            Speech.shared.language = language
+            try await saveWindows(to: snapshots(in: language)!)
+        }
+    }
+
+    private func saveWindows(to folder: URL) async throws {
         let controller = Controller(preferences: preferences, status: .running)
         try await save(BuilderView(controller: controller, builder: builder), 1240, 820, to: folder.appending(path: "montar.png"))
         // Com um dedo na borda direita.
@@ -125,8 +150,10 @@ import TrackpadCore
         builder.selected = builder.existing(.volume)?.id
         try await save(BuilderView(controller: controller, builder: builder), 1240, 820, to: folder.appending(path: "montar-volume.png"))
         builder.toggleSettings()
+        try await save(BuilderView(controller: controller, builder: builder), 1080, 740, to: folder.appending(path: "montar-ajustes-pequena.png"))
         try await save(BuilderView(controller: controller, builder: builder), 1240, 820, to: folder.appending(path: "montar-ajustes.png"))
         builder.dismiss()
+        try await save(BuilderView(controller: controller, builder: builder), 1080, 740, to: folder.appending(path: "montar-pequena.png"))
         try await save(BuilderView(controller: Controller(preferences: preferences, status: .needsPermission), builder: builder), 1240, 820, to: folder.appending(path: "montar-aviso.png"))
         try await save(WelcomeView(controller: Controller(preferences: preferences, status: .needsPermission)) { _ in }, 900, 500, to: folder.appending(path: "boas-vindas-1.png"))
         try await save(WelcomeView(controller: controller) { _ in }, 900, 500, to: folder.appending(path: "boas-vindas-2.png"))

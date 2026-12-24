@@ -38,17 +38,17 @@ public nonisolated enum Side: String, Codable, CaseIterable, Sendable {
     public var isRight: Bool { self == .right || self == .topRight || self == .bottomRight }
     public var isBottom: Bool { self == .bottom || self == .bottomLeft || self == .bottomRight }
 
-    public var name: String {
+    @MainActor public var name: String {
         switch self {
-        case .left: "Borda esquerda"
-        case .right: "Borda direita"
-        case .top: "Borda de cima"
-        case .bottom: "Borda de baixo"
-        case .topLeft: "Canto de cima, à esquerda"
-        case .topRight: "Canto de cima, à direita"
-        case .bottomLeft: "Canto de baixo, à esquerda"
-        case .bottomRight: "Canto de baixo, à direita"
-        case .free: "Meio"
+        case .left: say("Left edge", "Borda esquerda", "Borde izquierdo")
+        case .right: say("Right edge", "Borda direita", "Borde derecho")
+        case .top: say("Top edge", "Borda de cima", "Borde superior")
+        case .bottom: say("Bottom edge", "Borda de baixo", "Borde inferior")
+        case .topLeft: say("Top left corner", "Canto de cima, à esquerda", "Esquina superior izquierda")
+        case .topRight: say("Top right corner", "Canto de cima, à direita", "Esquina superior derecha")
+        case .bottomLeft: say("Bottom left corner", "Canto de baixo, à esquerda", "Esquina inferior izquierda")
+        case .bottomRight: say("Bottom right corner", "Canto de baixo, à direita", "Esquina inferior derecha")
+        case .free: say("Middle", "Meio", "Centro")
         }
     }
 }

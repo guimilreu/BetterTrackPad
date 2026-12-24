@@ -9,7 +9,18 @@ import TrackpadCore
     var isPaused: Bool { didSet { store.set(isPaused, forKey: "paused"); onChange?() } }
     var hasSeenWelcome: Bool { didSet { store.set(hasSeenWelcome, forKey: "welcomed") } }
 
+    /// Fica fora de `config`: restaurar o padrão ou importar a montagem de outra pessoa não troca o idioma.
+    var language: Language {
+        get { Speech.shared.language }
+        set {
+            Speech.shared.language = newValue
+            store.set(newValue.rawValue, forKey: "language")
+            onLanguageChange?()
+        }
+    }
+
     @ObservationIgnored var onChange: (() -> Void)?
+    @ObservationIgnored var onLanguageChange: (() -> Void)?
     private let store: UserDefaults
     private let file: URL
 
@@ -20,12 +31,13 @@ import TrackpadCore
         config = Config()
         isPaused = store.bool(forKey: "paused")
         hasSeenWelcome = store.bool(forKey: "welcomed")
+        Speech.shared.language = store.string(forKey: "language").flatMap(Language.init(rawValue:)) ?? .english
         guard let data = try? Data(contentsOf: file) else { return }
         if let saved = try? JSONDecoder().decode(Config.self, from: data) {
             config = saved
         } else {
             // Arquivo ilegível: guarda uma cópia antes que o padrão seja gravado por cima.
-            let copy = file.deletingPathExtension().appendingPathExtension("ilegivel.json")
+            let copy = file.deletingPathExtension().appendingPathExtension("unreadable.json")
             try? FileManager.default.removeItem(at: copy)
             try? FileManager.default.copyItem(at: file, to: copy)
         }

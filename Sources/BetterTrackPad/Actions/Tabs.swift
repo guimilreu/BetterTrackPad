@@ -34,7 +34,7 @@ nonisolated struct Tab: Sendable {
         while !level.isEmpty, depth < 5 {
             for element in level where element.role == kAXRadioButtonRole {
                 let names = [kAXTitleAttribute, kAXDescriptionAttribute].compactMap { element.value($0) as? String }
-                found.append(Tab(title: names.first { !$0.isEmpty } ?? "Sem título", isSelected: (element.value(kAXValueAttribute) as? NSNumber)?.boolValue ?? false, element: element))
+                found.append(Tab(title: names.first { !$0.isEmpty } ?? "", isSelected: (element.value(kAXValueAttribute) as? NSNumber)?.boolValue ?? false, element: element))
             }
             if !found.isEmpty { return found }
             level = level.flatMap(\.children)

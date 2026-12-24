@@ -3,7 +3,6 @@ import PackageDescription
 
 let package = Package(
     name: "BetterTrackPad",
-    defaultLocalization: "pt-BR",
     platforms: [.macOS(.v14)],
     targets: [
         // O que não depende do macOS: medidas, montagem, gestos e animação. É aqui que ficam as regras.

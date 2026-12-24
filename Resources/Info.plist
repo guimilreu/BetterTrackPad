@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>pt-BR</string>
+	<string>en</string>
 	<key>CFBundleExecutable</key>
 	<string>BetterTrackPad</string>
 	<key>CFBundleIconFile</key>
@@ -12,10 +12,6 @@
 	<string>io.github.guimilreu.BetterTrackPad</string>
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
-	<key>CFBundleLocalizations</key>
-	<array>
-		<string>pt-BR</string>
-	</array>
 	<key>CFBundleName</key>
 	<string>BetterTrackPad</string>
 	<key>CFBundlePackageType</key>
@@ -31,8 +27,8 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>Para avançar e voltar a música no Music e no Spotify pela linha do tempo.</string>
+	<string>To move forward and back in Music and Spotify tracks from the timeline.</string>
 	<key>NSHumanReadableCopyright</key>
-	<string>Código aberto, licença MIT</string>
+	<string>Open source, MIT license</string>
 </dict>
 </plist>

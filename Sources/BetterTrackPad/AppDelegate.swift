@@ -11,7 +11,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private var welcomeWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        NSApp.mainMenu = makeMainMenu()
+        preferences.onLanguageChange = { [weak self] in self?.translate() }
+        translate()
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item.button?.image = Self.menuIcon
         item.button?.setAccessibilityLabel("BetterTrackPad")
@@ -29,6 +30,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if !hasVisibleWindows { openBuilder() }
         return true
     }
+
+    /// As telas trocam de idioma sozinhas; os menus e os títulos do AppKit, não.
+    private func translate() {
+        NSApp.mainMenu = makeMainMenu()
+        welcomeWindow?.title = Self.welcomeTitle
+    }
+    private static var welcomeTitle: String { say("Welcome", "Boas-vindas", "Te damos la bienvenida") }
 
     // MARK: Menus
 
@@ -51,26 +59,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         menu.removeAllItems()
         let problem: String? = switch controller.status {
         case .running, .paused: nil
-        case .needsPermission: "Falta a permissão de Acessibilidade…"
-        case .noTrackpad: "Nenhum trackpad encontrado"
-        case .unreadable: "Esta versão do macOS não é compatível"
+        case .needsPermission: say("Accessibility permission needed…", "Falta a permissão de Acessibilidade…", "Falta el permiso de Accesibilidad…")
+        case .noTrackpad: say("No trackpad found", "Nenhum trackpad encontrado", "No se encontró ningún trackpad")
+        case .unreadable: say("This version of macOS isn't supported", "Esta versão do macOS não é compatível", "Esta versión de macOS no es compatible")
         }
         if let problem {
             menu.addItem(makeItem(problem, controller.status == .needsPermission ? #selector(openWelcome) : nil))
             menu.addItem(.separator())
         }
-        menu.addItem(makeItem("Montar…", #selector(openBuilder), ","))
-        let pause = makeItem("Pausar", #selector(togglePause))
+        menu.addItem(makeItem(say("Customize…", "Montar…", "Personalizar…"), #selector(openBuilder), ","))
+        let pause = makeItem(say("Pause", "Pausar", "Pausar"), #selector(togglePause))
         pause.state = preferences.isPaused ? .on : .off
         menu.addItem(pause)
-        let login = makeItem("Abrir junto com o Mac", #selector(toggleLogin))
+        let login = makeItem(say("Open at login", "Abrir junto com o Mac", "Abrir al iniciar sesión"), #selector(toggleLogin))
         login.state = preferences.opensAtLogin ? .on : .off
         menu.addItem(login)
         menu.addItem(.separator())
-        menu.addItem(makeItem("Procurar atualização", #selector(openReleases)))
-        menu.addItem(makeItem("Sobre o BetterTrackPad", #selector(openAbout)))
+        menu.addItem(makeItem(say("Check for updates", "Procurar atualização", "Buscar actualizaciones"), #selector(openReleases)))
+        menu.addItem(makeItem(say("About BetterTrackPad", "Sobre o BetterTrackPad", "Acerca de BetterTrackPad"), #selector(openAbout)))
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Encerrar", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        menu.addItem(withTitle: say("Quit", "Encerrar", "Salir"), action: #selector(NSApplication.terminate), keyEquivalent: "q")
     }
 
     private func makeItem(_ title: String, _ action: Selector?, _ key: String = "") -> NSMenuItem {
@@ -94,14 +102,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             return item
         }
         submenu("BetterTrackPad", [
-            makeItem("Sobre o BetterTrackPad", #selector(openAbout)), .separator(),
-            standard("Ocultar BetterTrackPad", "hide:", "h"), .separator(), standard("Encerrar BetterTrackPad", "terminate:", "q")
+            makeItem(say("About BetterTrackPad", "Sobre o BetterTrackPad", "Acerca de BetterTrackPad"), #selector(openAbout)), .separator(),
+            standard(say("Hide BetterTrackPad", "Ocultar BetterTrackPad", "Ocultar BetterTrackPad"), "hide:", "h"), .separator(), standard(say("Quit BetterTrackPad", "Encerrar BetterTrackPad", "Salir de BetterTrackPad"), "terminate:", "q")
         ])
-        submenu("Editar", [
-            standard("Desfazer", "undo:", "z"), standard("Refazer", "redo:", "z", [.command, .shift]), .separator(),
-            standard("Recortar", "cut:", "x"), standard("Copiar", "copy:", "c"), standard("Colar", "paste:", "v"), standard("Selecionar tudo", "selectAll:", "a")
+        submenu(say("Edit", "Editar", "Edición"), [
+            standard(say("Undo", "Desfazer", "Deshacer"), "undo:", "z"), standard(say("Redo", "Refazer", "Rehacer"), "redo:", "z", [.command, .shift]), .separator(),
+            standard(say("Cut", "Recortar", "Cortar"), "cut:", "x"), standard(say("Copy", "Copiar", "Copiar"), "copy:", "c"), standard(say("Paste", "Colar", "Pegar"), "paste:", "v"), standard(say("Select all", "Selecionar tudo", "Seleccionar todo"), "selectAll:", "a")
         ])
-        submenu("Janela", [standard("Fechar", "performClose:", "w"), standard("Minimizar", "performMiniaturize:", "m")])
+        submenu(say("Window", "Janela", "Ventana"), [standard(say("Close", "Fechar", "Cerrar"), "performClose:", "w"), standard(say("Minimize", "Minimizar", "Minimizar"), "performMiniaturize:", "m")])
         return main
     }
 
@@ -110,7 +118,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc private func openReleases() { NSWorkspace.shared.open(Links.releases) }
     @objc private func openAbout() {
         NSApp.activate()
-        let credits = NSMutableAttributedString(string: "Código aberto, licença MIT\ngithub.com/guimilreu/BetterTrackPad", attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])
+        let credits = NSMutableAttributedString(string: say("Open source, MIT license", "Código aberto, licença MIT", "Código abierto, licencia MIT") + "\ngithub.com/guimilreu/BetterTrackPad", attributes: [.font: NSFont.systemFont(ofSize: 11), .foregroundColor: NSColor.secondaryLabelColor])
         credits.addAttribute(.link, value: Links.repository, range: (credits.string as NSString).range(of: "github.com/guimilreu/BetterTrackPad"))
         NSApp.orderFrontStandardAboutPanel(options: [.credits: credits])
     }
@@ -136,7 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc func openWelcome() {
         controller.restartPractice()
         if welcomeWindow == nil {
-            let window = makeWindow("Boas-vindas", WelcomeView(controller: controller) { [weak self] openBuilder in
+            let window = makeWindow(Self.welcomeTitle, WelcomeView(controller: controller) { [weak self] openBuilder in
                 self?.preferences.hasSeenWelcome = true
                 self?.welcomeWindow?.close()
                 if openBuilder { self?.openBuilder() }

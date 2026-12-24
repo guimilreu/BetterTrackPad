@@ -75,7 +75,7 @@ public final class GestureEngine {
 
     public var hint: String? {
         guard let kind = touch?.zone?.kind else { return nil }
-        return kind.choosesBySliding ? "pare aqui para abrir" : kind == .level ? "pressione e deslize" : "pressione para usar"
+        return kind.choosesBySliding ? say("rest here to open", "pare aqui para abrir", "detente aquí para abrir") : kind == .level ? say("press and slide", "pressione e deslize", "presiona y desliza") : say("press to use", "pressione para usar", "presiona para usar")
     }
 
     // MARK: Toque

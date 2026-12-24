@@ -61,7 +61,7 @@ import TrackpadCore
         let height = 780.0
         let window = NSWindow(contentRect: NSRect(x: -6000, y: 0, width: 1240, height: height), styleMask: [.borderless], backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
-        window.contentView = NSHostingView(rootView: BuilderView(controller: Controller(preferences: preferences, status: .running), builder: builder))
+        window.contentView = ClickableHost(rootView: BuilderView(controller: Controller(preferences: preferences, status: .running), builder: builder))
         window.orderFrontRegardless()
         defer { window.orderOut(nil) }
         /// Espera acontecer, em vez de contar com a velocidade da máquina.
@@ -144,4 +144,9 @@ import TrackpadCore
         view.cacheDisplay(in: view.bounds, to: image)
         try #require(image.representation(using: .png, properties: [:])).write(to: url)
     }
+}
+
+/// A janela do teste nunca fica ativa, e numa janela inativa o macOS gasta o primeiro clique só para ativá-la.
+private final class ClickableHost<Content: View>: NSHostingView<Content> {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 }

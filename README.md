@@ -38,7 +38,7 @@ Precisa do macOS 14 ou mais novo e de um trackpad: o do MacBook ou um Magic Trac
 
 ### App pronto
 
-1. Baixe o `BetterTrackPad.zip` em [Releases](https://github.com/guimilreu/BetterTrackPad/releases) e arraste o app para a pasta Aplicativos. Se ainda não houver uma versão publicada, compile como explicado abaixo.
+1. Baixe o `BetterTrackPad.zip` em [Releases](https://github.com/guimilreu/BetterTrackPad/releases) e arraste o app para a pasta Aplicativos.
 2. Abra o app. Ele não é assinado com um certificado pago da Apple, então o macOS bloqueia a primeira abertura. Vá em **Ajustes do Sistema → Privacidade e Segurança** e clique em **Abrir Mesmo Assim**.
 3. Dê a permissão de **Acessibilidade** quando o app pedir. As boas-vindas continuam sozinhas.
 

@@ -115,6 +115,29 @@ struct LiveTests {
         KeyboardLight.set(before)
     }
 
+    @Test func `uma tecla conta como digitação na hora, menos os atalhos e as que o app aperta`() async throws {
+        let watch = TypingWatch()
+        watch.start()
+        // F20 não existe nos teclados da Apple e não faz nada nos apps.
+        func press(_ flags: CGEventFlags = []) {
+            for down in [true, false] {
+                let event = CGEvent(keyboardEventSource: nil, virtualKey: 90, keyDown: down)
+                event?.flags = flags
+                event?.post(tap: .cghidEventTap)
+            }
+        }
+        Keys.press(Keys.Combo(90))
+        press(.maskCommand)
+        await pause(0.1)
+        #expect(watch.lastKey == -.infinity)
+        press()
+        await pause(0.1)
+        #expect(ProcessInfo.processInfo.systemUptime - watch.lastKey < 0.2)
+        watch.stop()
+        // Um aviso já a caminho ainda procura por ele.
+        await pause(0.2)
+    }
+
     /// Com o Spotify aberto e uma faixa carregada, tocando ou em pausa.
     @Test(.enabled(if: !NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client").isEmpty)) func `linha do tempo no Spotify`() async throws {
         let id = "com.spotify.client", remote = Player.Remote.scripts, player = Player()

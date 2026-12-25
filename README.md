@@ -32,6 +32,14 @@ Choose **Customize…** in the menu bar to drag the controls wherever you like a
 
 ![The Customize window: the trackpad in the center with the volume selected, apps above and controls below](docs/setup.png)
 
+### Accidental touches
+
+Touches that come while you type, or from your palm, don't open anything. The settings of the Customize window let you choose:
+
+- **Wait after typing:** how long after the last key a touch still doesn't count, from none to 2 seconds. Typing with a hand on the trackpad also puts away a control that hasn't been pressed.
+- **Palm:** how big a touch can be and still count as a finger. **Strict** may also ignore a thumb lying flat.
+- **Show controls:** how long your finger has to rest before a control appears.
+
 The app comes in English, Portuguese and Spanish. It starts in English, and you can switch in the settings of the Customize window.
 
 ## Install
@@ -68,7 +76,7 @@ The app doesn't use the internet, doesn't collect anything and has no account. I
 - move windows and read the names of the tabs in the front window;
 - send the keyboard shortcuts you set up.
 
-To ignore your palm while you type, the app asks the system how long ago the last key was pressed. It never reads which key it was.
+To ignore touches while you type, macOS tells the app each time a key is pressed. The app only notes the time and whether ⌘ was held, since a shortcut isn't typing. It never looks at which key it was, and it doesn't listen at all when **Wait after typing** is set to **None**.
 
 Your layout is stored in `~/Library/Application Support/BetterTrackPad/config.json` and can be exported to another Mac.
 

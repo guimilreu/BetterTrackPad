@@ -152,6 +152,9 @@ import TrackpadCore
         builder.toggleSettings()
         try await save(BuilderView(controller: controller, builder: builder), 1080, 740, to: folder.appending(path: "montar-ajustes-pequena.png"))
         try await save(BuilderView(controller: controller, builder: builder), 1240, 820, to: folder.appending(path: "montar-ajustes.png"))
+        builder.page = .accidents
+        try await save(BuilderView(controller: controller, builder: builder), 1080, 740, to: folder.appending(path: "montar-ajustes-toques.png"))
+        builder.page = .general
         builder.dismiss()
         try await save(BuilderView(controller: controller, builder: builder), 1080, 740, to: folder.appending(path: "montar-pequena.png"))
         try await save(BuilderView(controller: Controller(preferences: preferences, status: .needsPermission), builder: builder), 1240, 820, to: folder.appending(path: "montar-aviso.png"))

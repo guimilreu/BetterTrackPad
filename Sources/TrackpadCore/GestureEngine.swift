@@ -45,7 +45,7 @@ public final class GestureEngine {
         var waiting: (for: Rest, delay: Double, anchor: Point, since: Double)?
     }
 
-    static let showAfter = 0.11, showAfterOnBottom = 0.2, settleAfter = 0.17, mapAfter = 0.9
+    static let extraOnBottom = 0.09, settleAfter = 0.17, mapAfter = 0.9
 
     public let stage: Stage
     public weak var host: (any GestureHost)?
@@ -87,7 +87,7 @@ public final class GestureEngine {
         let zone = quiet ? nil : host?.zones.first { $0.contains(p) }
         touch = Touch(zone: zone, phase: zone == nil ? .cursor : .maybe, start: p, point: p)
         // Embaixo é onde o polegar descansa, então a borda espera um pouco mais.
-        if let zone { wait(for: .show, zone.side == .bottom ? Self.showAfterOnBottom : Self.showAfter) }
+        if let zone, let host { wait(for: .show, host.config.reveal.seconds + (zone.side == .bottom ? Self.extraOnBottom : 0)) }
     }
 
     public func touchMove(_ p: Point, at time: Double) {
@@ -109,6 +109,12 @@ public final class GestureEngine {
         becomeCursor(after: touch.presence?.used == true ? 0.48 : 0)
         self.touch = nil
         otherFinger = nil
+    }
+
+    /// O toque era sem querer. O que já foi pressionado foi de propósito e continua.
+    public func dismiss() {
+        guard let touch, touch.phase == .maybe || touch.phase == .shown else { return }
+        becomeCursor(after: touch.presence?.used == true ? 0.48 : 0)
     }
 
     /// Um segundo dedo é rolagem, zoom ou o polegar indo clicar. Só a janela usa dois.

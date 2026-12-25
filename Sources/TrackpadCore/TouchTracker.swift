@@ -18,9 +18,6 @@ public nonisolated struct Contact: Equatable, Sendable {
 
 /// Transforma os quadros do sensor em toques: escolhe o dedo que vale e descarta a palma.
 public final class TouchTracker {
-    /// Eixo maior da mancha: um dedo fica perto de 9 mm; a base da mão passa de 20.
-    static let palm = 19.0
-
     private let engine: GestureEngine
     private var finger: Int?
     private var before = 0
@@ -33,11 +30,12 @@ public final class TouchTracker {
             $0[$1.id] = Heat.Finger($1.position, radiusX: ($1.major * 0.72).clamped(4, 15), radiusY: ($1.minor * 0.72).clamped(4, 15), angle: $1.angle)
         })
         defer { before = contacts.count }
+        let limit = engine.host?.config.palm.limit ?? .infinity
         guard let finger else {
             // Só vale o primeiro dedo a encostar no trackpad vazio.
             guard before == 0, let first = contacts.first else { return }
             self.finger = first.id
-            engine.touchDown(first.position, at: time, quiet: contacts.count > 1 || first.major > Self.palm || typing)
+            engine.touchDown(first.position, at: time, quiet: contacts.count > 1 || first.major > limit || typing)
             return
         }
         guard let mine = contacts.first(where: { $0.id == finger }) else {
@@ -50,6 +48,8 @@ public final class TouchTracker {
         // Com um dedo só de novo, a janela volta a seguir um dedo só.
         engine.otherFinger = nil
         if let other = contacts.first(where: { $0.id != finger }) { engine.secondFinger(other.position) }
+        // A palma chega pela beirada: a mancha começa do tamanho de um dedo e só depois cresce.
+        if mine.major > limit { engine.dismiss() }
         engine.touchMove(mine.position, at: time)
     }
 

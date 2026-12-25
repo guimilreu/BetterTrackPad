@@ -14,11 +14,23 @@ import TrackpadCore
         var isInside: Bool
     }
 
+    /// As duas partes dos ajustes.
+    enum Page: CaseIterable {
+        case general, accidents
+        var name: String {
+            switch self {
+            case .general: say("General", "Geral", "General")
+            case .accidents: say("Accidental touches", "Toques sem querer", "Toques sin querer")
+            }
+        }
+    }
+
     let preferences: Preferences
     var key = Config.everyApp { didSet { if selection == nil { selected = nil } } }
     var selected: UUID? { didSet { if selected != nil { isShowingSettings = false } } }
     var hovered: UUID?
     private(set) var isShowingSettings = false
+    var page = Page.general
     private(set) var drag: Drag?
     private var draft: [Zone]?
     /// O retângulo do trackpad na janela.

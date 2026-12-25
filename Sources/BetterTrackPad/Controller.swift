@@ -20,6 +20,7 @@ import TrackpadCore
     @ObservationIgnored private let tracker: TouchTracker
     @ObservationIgnored private let trackpads = Trackpads()
     @ObservationIgnored private let tap = PointerTap()
+    @ObservationIgnored private let typing = TypingWatch()
     @ObservationIgnored private(set) var overlay: Overlay?
     @ObservationIgnored private var permissionCheck: Timer?
     @ObservationIgnored private var restCheck: Timer?
@@ -41,6 +42,11 @@ import TrackpadCore
         tap.onPress = { [weak self] in self?.press(at: $0) ?? false }
         tap.onRelease = { [weak self] in
             self?.tracker.release()
+            self?.settle()
+        }
+        typing.onKey = { [weak self] in
+            // A mão que já estava no trackpad quando a digitação começou.
+            self?.engine.dismiss()
             self?.settle()
         }
         mac.onItems = { [weak self] in self?.engine.refreshItems() }
@@ -74,16 +80,22 @@ import TrackpadCore
         guard !preferences.isPaused else { stop(.paused); return }
         guard trackpads.state != .unreadable else { stop(.unreadable); return }
         guard tap.start() else { stop(.needsPermission); waitForPermission(); return }
+        if preferences.config.typing == .off { typing.stop() } else { typing.start() }
         trackpads.start()
         let next: Status = trackpads.state == .running ? .running : trackpads.state == .unreadable ? .unreadable : .noTrackpad
         if status != next { status = next }
     }
 
     /// Ao encerrar, o cursor e o sensor voltam ao normal.
-    func shutDown() { stop(.paused) }
+    func shutDown() {
+        // Sem isto, o aviso de que o sensor parou ligaria tudo de novo.
+        isStarted = false
+        stop(.paused)
+    }
 
     private func stop(_ reason: Status) {
         tap.stop()
+        typing.stop()
         if trackpads.state == .running { trackpads.stop() }
         tracker.lift()
         if status != reason { status = reason }
@@ -102,9 +114,7 @@ import TrackpadCore
         lastFrame = time
         let starting = !engine.isTouching && !contacts.isEmpty
         if starting { mac.forget() }
-        // Só pergunta há quanto tempo foi a última tecla; nunca lê qual foi.
-        let typing = starting && CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .keyDown) < 0.5
-        tracker.frame(contacts, at: time, typing: typing)
+        tracker.frame(contacts, at: time, typing: starting && time - typing.lastKey < preferences.config.typing.seconds)
         if !isWarm, !contacts.isEmpty { isWarm = true }
         watchRest()
         settle()

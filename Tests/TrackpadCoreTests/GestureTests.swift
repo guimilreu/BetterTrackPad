@@ -260,6 +260,60 @@ struct GestureTests {
         #expect(!mac.engine.isShowing)
     }
 
+    @Test func `a palma que começa pequena e cresce recolhe o controle`() {
+        mac.down(117, 40)
+        #expect(mac.engine.isShowing)
+        mac.time += 0.008
+        mac.frame([mac.finger], major: 22)
+        #expect(!mac.engine.isShowing)
+        mac.rest(1)
+        #expect(!mac.engine.isShowing, "o mesmo toque não volta a valer")
+        #expect(!mac.press())
+        #expect(mac.volume == 0.5)
+    }
+
+    @Test func `começar a digitar com a mão encostada recolhe o controle`() {
+        mac.down(117, 40)
+        mac.engine.dismiss()
+        mac.rest(1)
+        #expect(!mac.engine.isShowing)
+        #expect(!mac.press())
+    }
+
+    @Test func `quem está ajustando não perde o controle por uma tecla nem por apertar forte`() {
+        mac.down(117, 40)
+        mac.press()
+        mac.time += 0.008
+        mac.frame([mac.finger], major: 26)
+        mac.engine.dismiss()
+        #expect(mac.engine.phase == .held)
+    }
+
+    @Test func `o rigor com a palma e a espera para aparecer seguem os ajustes`() {
+        func shows(major: Double, after seconds: Double) -> Bool {
+            mac.finger = Point(117, 40)
+            for _ in 0..<Int(seconds / 0.008) { mac.time += 0.008; mac.frame([mac.finger], major: major) }
+            defer { mac.up() }
+            return mac.engine.isShowing
+        }
+        #expect(shows(major: 16, after: 0.3))
+        mac.config.palm = .strict
+        #expect(!shows(major: 16, after: 0.3))
+        mac.config.palm = .allow
+        #expect(shows(major: 26, after: 0.3))
+        mac.config.reveal = .slow
+        #expect(!shows(major: 9, after: 0.3))
+        #expect(shows(major: 9, after: 0.6))
+    }
+
+    @Test func `uma montagem de versão anterior ganha os ajustes novos no padrão`() throws {
+        let old = try JSONDecoder().decode(Config.self, from: Data(#"{"follow":"jump","haptic":1,"map":"never"}"#.utf8))
+        #expect(old.follow == .jump && old.typing == .medium && old.palm == .ignore && old.reveal == .fast)
+        var changed = Config()
+        (changed.typing, changed.palm, changed.reveal) = (.off, .strict, .slow)
+        #expect(try JSONDecoder().decode(Config.self, from: changed.json) == changed)
+    }
+
     @Test func `um segundo dedo recolhe o controle`() {
         mac.down(117, 40)
         #expect(mac.engine.isShowing)

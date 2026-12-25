@@ -69,9 +69,45 @@ private struct Settings: View {
     }
 
     var body: some View {
-        @Bindable var preferences = builder.preferences
         VStack(alignment: .leading, spacing: 11) {
-            Text(say("Settings", "Ajustes", "Ajustes")).font(.wide(28)).padding(.bottom, 4)
+            HStack(spacing: 22) {
+                ForEach(Builder.Page.allCases, id: \.self) { option in
+                    Button { withAnimation(.liquid) { builder.page = option } } label: {
+                        Text(option.name).font(.wide(19)).fixedSize().opacity(builder.page == option ? 1 : 0.45).contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(builder.page == option ? .isSelected : [])
+                }
+            }
+            .padding(.bottom, 8)
+            // As duas ocupam o mesmo espaço, para os títulos não saírem do lugar na troca.
+            ZStack(alignment: .topLeading) {
+                general.opacity(builder.page == .general ? 1 : 0).disabled(builder.page != .general).accessibilityHidden(builder.page != .general)
+                accidents.opacity(builder.page == .accidents ? 1 : 0).disabled(builder.page != .accidents).accessibilityHidden(builder.page != .accidents)
+            }
+        }
+        .frame(minWidth: 420)
+        .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var accidents: some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Choice(title: say("Wait after typing", "Espera ao digitar", "Espera al escribir"), value: setting(\.typing), options: Config.Typing.allCases.map { ($0, $0 == .off ? say("None", "Nenhuma", "Ninguna") : $0.seconds.formatted(.number.locale(Speech.shared.language.locale)) + " s") })
+            Choice(title: say("Palm", "Palma da mão", "Palma de la mano"), value: setting(\.palm), options: [(.allow, say("Allow", "Aceitar", "Aceptar")), (.ignore, say("Ignore", "Ignorar", "Ignorar")), (.strict, say("Strict", "Rigoroso", "Estricto"))])
+            Choice(title: say("Show controls", "Mostrar controles", "Mostrar controles"), value: setting(\.reveal), options: [(.fast, say("Fast", "Rápido", "Rápido")), (.medium, say("Medium", "Médio", "Medio")), (.slow, say("Slow", "Devagar", "Lento"))])
+            Text(say("An ignored touch still moves the pointer. To use a control, lift your finger and touch again. Strict may also ignore a thumb lying flat.", "Um toque ignorado ainda move o cursor. Para usar um controle, levante o dedo e encoste de novo. O rigoroso pode ignorar também um polegar deitado.", "Un toque ignorado sigue moviendo el cursor. Para usar un control, levanta el dedo y toca de nuevo. El estricto también puede ignorar un pulgar apoyado."))
+                .font(.system(size: 13))
+                .foregroundStyle(.white.opacity(0.66))
+                .lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(width: 420, alignment: .leading)
+                .padding(.top, 5)
+        }
+    }
+
+    private var general: some View {
+        @Bindable var preferences = builder.preferences
+        return VStack(alignment: .leading, spacing: 11) {
             Choice(title: say("Language", "Idioma", "Idioma"), value: $preferences.language, options: Language.allCases.map { ($0, $0.name) })
             Choice(title: say("On-screen map", "Mapa na tela", "Mapa en pantalla"), value: setting(\.map), options: [(.hesitate, say("If you wait", "Se demorar", "Si esperas")), (.always, say("Always", "Sempre", "Siempre")), (.never, say("Never", "Nunca", "Nunca"))])
             Choice(title: say("Volume, brightness", "Volume e brilho", "Volumen y brillo"), value: setting(\.follow), options: [(.keep, say("From current level", "Do valor atual", "Desde el actual")), (.jump, say("Jump to finger", "Vão até o dedo", "Van hasta el dedo"))])
@@ -93,8 +129,6 @@ private struct Settings: View {
             }
             .buttonStyle(Pill())
         }
-        .frame(minWidth: 420)
-        .fixedSize(horizontal: true, vertical: false)
     }
 
     private func export() {

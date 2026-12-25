@@ -25,6 +25,12 @@ import TrackpadCore
         pump(0.08)
     }
 
+    /// No app, o controlador vive até o fim. Aqui ele some antes, então a animação e os avisos do sistema precisam terminar.
+    private func shutDown(_ controller: Controller) {
+        controller.shutDown()
+        pump(1.2)
+    }
+
     /// Quem estiver usando o Mac estraga o teste, e o teste atrapalha a pessoa.
     private func waitForQuiet() throws {
         let kinds: [CGEventType] = [.mouseMoved, .leftMouseDown, .scrollWheel, .keyDown]
@@ -45,7 +51,7 @@ import TrackpadCore
         preferences.config.layouts = [Config.everyApp: Config().zones(for: Config.everyApp)]
         let controller = Controller(preferences: preferences)
         controller.start()
-        defer { controller.shutDown() }
+        defer { shutDown(controller) }
         #expect(controller.status == .running)
 
         let target = Target(frame: NSRect(x: 0, y: 0, width: 160, height: 160)), mouse = NSEvent.mouseLocation
@@ -106,5 +112,51 @@ import TrackpadCore
         post(.leftMouseDown)
         post(.leftMouseUp)
         #expect(target.clicks == 2, "depois do ajuste, o clique volta a passar")
+    }
+
+    @Test func `quem está digitando não abre nada com a mão no trackpad`() throws {
+        try waitForQuiet()
+        _ = NSApplication.shared
+        NSApp.setActivationPolicy(.accessory)
+        let file = URL.temporaryDirectory.appending(path: "\(UUID().uuidString)/config.json")
+        let preferences = Preferences(file: file, store: UserDefaults(suiteName: "BetterTrackPadTests")!)
+        preferences.config.layouts = [Config.everyApp: Config().zones(for: Config.everyApp)]
+        let controller = Controller(preferences: preferences)
+        controller.start()
+        defer { shutDown(controller) }
+        try #require(controller.status == .running)
+        // F20 não existe nos teclados da Apple e não faz nada nos apps.
+        func type() {
+            for down in [true, false] { CGEvent(keyboardEventSource: nil, virtualKey: 90, keyDown: down)?.post(tap: .cghidEventTap) }
+            pump(0.15)
+        }
+        func hand(_ seconds: Double) {
+            for _ in 0..<Int(seconds / 0.01) {
+                controller.receive([Contact(id: 1, position: Point(117, 45))], at: ProcessInfo.processInfo.systemUptime)
+                pump(0.01)
+            }
+        }
+        func lift() { controller.receive([], at: ProcessInfo.processInfo.systemUptime) }
+
+        hand(0.4)
+        #expect(controller.engine.isShowing)
+        type()
+        #expect(!controller.engine.isShowing, "a tecla recolhe o controle na hora")
+        hand(1.3)
+        #expect(!controller.engine.isShowing, "a mão que ficou encostada não volta a valer")
+        lift()
+        type()
+        hand(0.4)
+        #expect(!controller.engine.isShowing, "logo depois de uma tecla, o toque não vale")
+        lift()
+        pump(1)
+        hand(0.4)
+        #expect(controller.engine.isShowing, "passada a espera, tudo volta")
+        lift()
+        preferences.config.typing = .off
+        type()
+        hand(0.4)
+        #expect(controller.engine.isShowing, "desligado, digitar não muda nada")
+        lift()
     }
 }

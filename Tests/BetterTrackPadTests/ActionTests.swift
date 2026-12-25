@@ -29,6 +29,44 @@ struct ActionTests {
         #expect(try JSONDecoder().decode(Action.self, from: JSONEncoder().encode(old)) == old)
     }
 
+    /// O Spotify aceita o pedido na hora, mas por um tempo ainda informa a posição de antes.
+    private nonisolated final class SlowPlayer: @unchecked Sendable {
+        private let lock = NSLock()
+        private var writes: [(position: Double, time: Double)]
+        init(at position: Double) { writes = [(position, 0)] }
+
+        var last: Double { lock.withLock { writes.last!.position } }
+        var remote: Player.Remote {
+            Player.Remote(
+                read: { _ in
+                    let now = ProcessInfo.processInfo.systemUptime
+                    return self.lock.withLock { Player.Playback(position: self.writes.last { now - $0.time > 0.1 }!.position, length: 200, isPlaying: false) }
+                },
+                write: { _, position in
+                    Thread.sleep(forTimeInterval: 0.01)
+                    self.lock.withLock { self.writes.append((position, ProcessInfo.processInfo.systemUptime)) }
+                }
+            )
+        }
+    }
+
+    @Test func `a linha do tempo anda o que o dedo andou, mesmo num app que demora a informar a posição`() async throws {
+        let app = SlowPlayer(at: 100), player = Player(remote: app.remote)
+        func slide(_ seconds: Double) async throws {
+            for _ in 0..<40 {
+                player.move(by: seconds / 90 / 40, in: "com.spotify.client")
+                try await Task.sleep(for: .milliseconds(8))
+            }
+            try await Task.sleep(for: .milliseconds(150))
+        }
+        try await slide(30)
+        #expect(abs(app.last - 130) < 0.6)
+        try await slide(-45)
+        #expect(abs(app.last - 85) < 0.6)
+        try await slide(300)
+        #expect(app.last == 199, "para antes do fim, sem pular de faixa")
+    }
+
     @Test func `toda ação tem um símbolo que existe no macOS`() {
         for id in Action.ID.allCases { #expect(NSImage(systemSymbolName: id.symbol, accessibilityDescription: nil) != nil, "\(id)") }
     }
@@ -75,6 +113,25 @@ struct LiveTests {
         await pause(0.7)
         #expect(abs((KeyboardLight.value ?? 0) - 0.5) < 0.1)
         KeyboardLight.set(before)
+    }
+
+    /// Com o Spotify aberto e uma faixa carregada, tocando ou em pausa.
+    @Test(.enabled(if: !NSRunningApplication.runningApplications(withBundleIdentifier: "com.spotify.client").isEmpty)) func `linha do tempo no Spotify`() async throws {
+        let id = "com.spotify.client", remote = Player.Remote.scripts, player = Player()
+        let before = try #require(remote.read(id))
+        try #require(before.length > 120)
+        defer { remote.write(id, before.position) }
+        remote.write(id, 40)
+        await pause(1)
+        let start = try #require(remote.read(id)), clock = ProcessInfo.processInfo.systemUptime
+        for _ in 0..<60 {
+            player.move(by: 30.0 / 90 / 60, in: id)
+            await pause(0.016)
+        }
+        await pause(1)
+        let end = try #require(remote.read(id)), elapsed = start.isPlaying ? ProcessInfo.processInfo.systemUptime - clock : 0
+        #expect(abs(end.position - start.position - elapsed - 30) < 1, "andou \(end.position - start.position - elapsed)")
+        print("spotify: tocando \(start.isPlaying), andou \(end.position - start.position - elapsed) de 30")
     }
 
     @Test func `modo escuro`() async {

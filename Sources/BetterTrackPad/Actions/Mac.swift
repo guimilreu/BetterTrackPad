@@ -40,6 +40,7 @@ final class Mac: GestureHost, Scenery {
     /// Um toque novo: o que foi lido no anterior pode ter mudado.
     func forget() {
         (tabs, apps, zoomLeft, scrollLeft) = (nil, nil, 0, 0)
+        player.forget()
     }
 
     // MARK: Níveis
@@ -70,7 +71,7 @@ final class Mac: GestureHost, Scenery {
     func moveLevel(by step: Double, of action: Action) {
         switch action.id {
         case .timeline:
-            player.move(by: step, in: app)
+            player.move(by: step, in: app?.bundleIdentifier)
         case .zoom:
             zoomLeft += step * Self.zoomSteps
             // O sinal do teclado numérico não muda de lugar entre os idiomas de teclado.
